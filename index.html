@@ -1,0 +1,2822 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>AbsenKu</title>
+<meta name="theme-color" id="metaThemeColor" content="#090e1a"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="AbsenKu"/>
+<link rel="manifest" id="manifestLink"/>
+<link rel="apple-touch-icon" id="appIcon"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════ */
+:root {
+  --r: 16px;
+  --r-sm: 10px;
+  --r-lg: 24px;
+  --nav: 72px;
+  --font: 'Outfit', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --ease: cubic-bezier(.4,0,.2,1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+}
+
+/* DARK */
+[data-theme="dark"] {
+  --bg:        #090e1a;
+  --bg-raised: #111827;
+  --bg-card:   #141d2e;
+  --bg-input:  #1a2540;
+  --border:    rgba(255,255,255,.07);
+  --border-md: rgba(255,255,255,.11);
+  --text-1:    #f0f4ff;
+  --text-2:    #8899bb;
+  --text-3:    #445577;
+  --shadow-1:  0 1px 3px rgba(0,0,0,.5);
+  --shadow-2:  0 4px 20px rgba(0,0,0,.6);
+  --shadow-3:  0 12px 48px rgba(0,0,0,.7);
+  --shimmer:   rgba(255,255,255,.03);
+  --nav-bg:    rgba(9,14,26,.92);
+  --topbar-bg: rgba(9,14,26,.85);
+  --overlay:   rgba(0,0,0,.75);
+}
+
+/* LIGHT */
+[data-theme="light"] {
+  --bg:        #f5f7fc;
+  --bg-raised: #eef1f8;
+  --bg-card:   #ffffff;
+  --bg-input:  #f0f3fb;
+  --border:    rgba(0,0,0,.07);
+  --border-md: rgba(0,0,0,.11);
+  --text-1:    #0d1426;
+  --text-2:    #5566aa;
+  --text-3:    #99aacc;
+  --shadow-1:  0 1px 4px rgba(0,0,50,.07);
+  --shadow-2:  0 4px 20px rgba(0,0,50,.08);
+  --shadow-3:  0 12px 48px rgba(0,0,50,.12);
+  --shimmer:   rgba(0,0,0,.025);
+  --nav-bg:    rgba(245,247,252,.96);
+  --topbar-bg: rgba(245,247,252,.9);
+  --overlay:   rgba(30,40,80,.55);
+}
+
+/* ACCENT — shared */
+:root, [data-theme="dark"], [data-theme="light"] {
+  --blue:      #4f8ef7;
+  --blue-dim:  rgba(79,142,247,.15);
+  --blue-glow: rgba(79,142,247,.3);
+  --green:     #3ecf8e;
+  --green-dim: rgba(62,207,142,.15);
+  --amber:     #f6a623;
+  --amber-dim: rgba(246,166,35,.15);
+  --red:       #f05252;
+  --red-dim:   rgba(240,82,82,.15);
+  --purple:    #a78bfa;
+  --purple-dim:rgba(167,139,250,.15);
+}
+
+/* ═══════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { height: 100%; scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text-1);
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding-bottom: calc(var(--nav) + 20px);
+  transition: background .3s var(--ease), color .3s var(--ease);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══════════════════════════════════════════════
+   SLIP GAJI
+═══════════════════════════════════════════════ */
+.salary-mode-tabs {
+  display: flex; gap: 8px; margin-bottom: 16px;
+}
+.salary-mode-btn {
+  flex: 1; padding: 12px 10px; border-radius: var(--r); border: 1.5px solid var(--border);
+  background: var(--bg-card); color: var(--text-2); font-family: var(--font);
+  font-size: .82rem; font-weight: 600; cursor: pointer;
+  transition: all .2s var(--ease); text-align: center;
+}
+.salary-mode-btn.active {
+  border-color: var(--blue); background: var(--blue-dim); color: var(--blue);
+}
+.salary-mode-btn:hover:not(.active) { border-color: var(--border-md); color: var(--text-1); }
+.salary-panel { display: none; }
+.salary-panel.active { display: block; }
+.gaji-summary-card {
+  background: linear-gradient(135deg, var(--blue) 0%, #7c6fff 100%);
+  border-radius: var(--r-lg); padding: 24px 20px; margin-bottom: 12px;
+  color: #fff; position: relative; overflow: hidden;
+}
+.gaji-summary-card::before {
+  content: ''; position: absolute; top: -40px; right: -40px;
+  width: 150px; height: 150px; border-radius: 50%;
+  background: rgba(255,255,255,.1);
+}
+.gaji-summary-card::after {
+  content: ''; position: absolute; bottom: -30px; right: 40px;
+  width: 100px; height: 100px; border-radius: 50%;
+  background: rgba(255,255,255,.07);
+}
+.gaji-label { font-size: .72rem; font-weight: 600; opacity: .8; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.gaji-amount { font-family: var(--mono); font-size: 2rem; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.gaji-sub { font-size: .78rem; opacity: .75; }
+.gaji-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); }
+.gaji-row:last-child { border-bottom: none; }
+.gaji-row-lbl { font-size: .85rem; color: var(--text-2); }
+.gaji-row-val { font-family: var(--mono); font-size: .88rem; color: var(--text-1); font-weight: 600; }
+.daily-gaji-input {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: var(--r-sm);
+  background: var(--bg-input); border: 1px solid var(--border);
+  margin-bottom: 8px; transition: border-color .2s;
+}
+.daily-gaji-input:focus-within { border-color: var(--blue); }
+.daily-gaji-input .dgi-date { flex: 1; font-size: .82rem; color: var(--text-2); }
+.daily-gaji-input .dgi-day { font-weight: 600; color: var(--text-1); font-size: .82rem; }
+.daily-gaji-input .dgi-status { font-size: .72rem; padding: 2px 8px; border-radius: 20px; }
+.daily-gaji-input input[type=number] {
+  width: 130px; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; color: var(--text-1);
+  font-family: var(--mono); font-size: .82rem; text-align: right;
+  transition: border-color .2s;
+}
+.daily-gaji-input input[type=number]:focus { outline: none; border-color: var(--blue); }
+.slip-preview-header {
+  border-bottom: 2px solid var(--border-md); padding-bottom: 12px; margin-bottom: 12px;
+}
+.slip-company { font-size: 1.1rem; font-weight: 800; color: var(--text-1); }
+.slip-period { font-size: .78rem; color: var(--text-2); margin-top: 2px; }
+.slip-divider { border: none; border-top: 1px dashed var(--border-md); margin: 12px 0; }
+.slip-total-row {
+  display: flex; justify-content: space-between;
+  padding: 12px 0; font-weight: 700;
+  border-top: 2px solid var(--border-md);
+  margin-top: 4px;
+}
+.slip-total-lbl { font-size: .95rem; color: var(--text-1); }
+.slip-total-val { font-family: var(--mono); font-size: 1.05rem; color: var(--green); }
+
+/* ═══════════════════════════════════════════════
+   AMBIENT GLOW
+═══════════════════════════════════════════════ */
+.glow-layer {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  overflow: hidden;
+}
+.glow-layer::before {
+  content: '';
+  position: absolute;
+  width: 600px; height: 600px;
+  top: -200px; left: -100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(79,142,247,.12) 0%, transparent 70%);
+  transition: opacity .4s;
+}
+.glow-layer::after {
+  content: '';
+  position: absolute;
+  width: 500px; height: 500px;
+  bottom: -100px; right: -100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(62,207,142,.08) 0%, transparent 70%);
+}
+[data-theme="light"] .glow-layer::before { opacity: .4; }
+[data-theme="light"] .glow-layer::after  { opacity: .3; }
+
+/* ═══════════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════════ */
+.topbar {
+  position: sticky; top: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--topbar-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-bottom: 1px solid var(--border);
+  transition: background .3s var(--ease), border-color .3s var(--ease);
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--blue), #7c6fff);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+  box-shadow: 0 4px 12px var(--blue-glow);
+}
+.brand-name {
+  font-size: 1.05rem; font-weight: 700; letter-spacing: -.025em;
+  color: var(--text-1);
+  transition: color .3s;
+}
+.topbar-actions { display: flex; gap: 6px; }
+.t-btn {
+  width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border);
+  background: var(--bg-card); color: var(--text-2); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s var(--ease);
+}
+.t-btn:hover { border-color: var(--border-md); color: var(--text-1); transform: translateY(-1px); box-shadow: var(--shadow-1); }
+.t-btn svg { flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════ */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 300;
+  height: var(--nav);
+  background: var(--nav-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 8px;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  transition: background .3s var(--ease), border-color .3s var(--ease);
+}
+.nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 4px; border-radius: 12px; cursor: pointer; border: none;
+  background: none; color: var(--text-3); font-family: var(--font);
+  font-size: .6rem; font-weight: 600; letter-spacing: .02em;
+  transition: all .25s var(--ease); position: relative;
+}
+.nav-item .nav-icon {
+  width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+  border-radius: 8px; transition: all .25s var(--spring);
+}
+.nav-item.active { color: var(--blue); }
+.nav-item.active .nav-icon {
+  background: var(--blue-dim);
+  transform: scale(1.1);
+}
+.nav-item:active .nav-icon { transform: scale(.92); }
+
+/* ═══════════════════════════════════════════════
+   PAGES
+═══════════════════════════════════════════════ */
+.page { display: none; position: relative; z-index: 1; animation: pageIn .3s var(--ease); }
+.page.active { display: block; }
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-content { padding: 0 16px 8px; }
+
+/* ═══════════════════════════════════════════════
+   PAGE HEADER
+═══════════════════════════════════════════════ */
+.page-header {
+  padding: 20px 20px 16px;
+  display: flex; align-items: flex-end; justify-content: space-between;
+}
+.page-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.04em; color: var(--text-1); line-height: 1; }
+.page-subtitle { font-size: .8rem; color: var(--text-2); margin-top: 3px; font-weight: 400; }
+
+/* ═══════════════════════════════════════════════
+   CARDS
+═══════════════════════════════════════════════ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 20px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-1);
+  transition: background .3s var(--ease), border-color .3s var(--ease), box-shadow .3s var(--ease);
+}
+.card-tight { padding: 14px 16px; }
+.card-flush { padding: 0; overflow: hidden; }
+.card + .section-label { margin-top: 4px; }
+
+/* ═══════════════════════════════════════════════
+   SECTION LABEL
+═══════════════════════════════════════════════ */
+.section-label {
+  font-size: .68rem; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--text-3);
+  padding: 0 4px;
+  margin: 16px 0 8px;
+}
+
+/* ═══════════════════════════════════════════════
+   CLOCK HERO
+═══════════════════════════════════════════════ */
+.clock-hero {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 24px 22px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.clock-hero::before {
+  content: '';
+  position: absolute; top: -60px; right: -60px;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--blue-dim) 0%, transparent 70%);
+  transition: opacity .3s;
+}
+[data-theme="light"] .clock-hero::before { opacity: .7; }
+.clock-row { display: flex; align-items: flex-start; justify-content: space-between; }
+.clock-left {}
+.clock-time {
+  font-family: var(--mono);
+  font-size: 2.6rem; font-weight: 600;
+  color: var(--text-1); letter-spacing: -.02em;
+  line-height: 1; margin-bottom: 6px;
+}
+.clock-date { font-size: .82rem; color: var(--text-2); font-weight: 400; }
+.clock-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px; border-radius: 20px; font-size: .72rem; font-weight: 600;
+  margin-top: 10px;
+}
+.badge-pending { background: var(--amber-dim); color: var(--amber); }
+.badge-in      { background: var(--blue-dim);  color: var(--blue);  }
+.badge-done    { background: var(--green-dim); color: var(--green); }
+.badge-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  animation: blink 2s ease infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+.clock-ring {
+  width: 64px; height: 64px; border-radius: 18px;
+  background: var(--blue-dim);
+  border: 1px solid rgba(79,142,247,.2);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════
+   ACTION BUTTONS
+═══════════════════════════════════════════════ */
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.action-btn {
+  padding: 18px 14px; border: none; border-radius: var(--r);
+  font-family: var(--font); cursor: pointer;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  transition: all .25s var(--spring); position: relative; overflow: hidden;
+}
+.action-btn::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: rgba(255,255,255,0); transition: background .15s;
+}
+.action-btn:active::after { background: rgba(255,255,255,.1); }
+.action-btn:not(:disabled):hover { transform: translateY(-2px); }
+.action-btn:active:not(:disabled) { transform: scale(.97); }
+.action-btn:disabled { opacity: .4; cursor: not-allowed; }
+.action-btn:disabled:hover { transform: none; }
+.ab-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center;
+}
+.ab-label { font-size: .92rem; font-weight: 700; color: #fff; }
+.ab-sub   { font-size: .72rem; color: rgba(255,255,255,.75); margin-top: 2px; }
+.ab-checkin  { background: linear-gradient(135deg, #3b82f6, #2563eb); box-shadow: 0 6px 20px rgba(37,99,235,.4); }
+.ab-checkout { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 20px rgba(5,150,105,.4); }
+[data-theme="light"] .ab-checkin  { box-shadow: 0 6px 20px rgba(37,99,235,.25); }
+[data-theme="light"] .ab-checkout { box-shadow: 0 6px 20px rgba(5,150,105,.2); }
+
+/* ═══════════════════════════════════════════════
+   STAT GRID
+═══════════════════════════════════════════════ */
+.stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 12px; }
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 14px 12px 12px;
+  text-align: center;
+  transition: all .3s var(--ease);
+}
+.stat-num {
+  font-family: var(--mono); font-size: 1.65rem; font-weight: 600;
+  line-height: 1; margin-bottom: 4px;
+}
+.stat-lbl { font-size: .67rem; font-weight: 600; letter-spacing: .04em; color: var(--text-3); text-transform: uppercase; }
+.c-blue   { color: var(--blue); }
+.c-green  { color: var(--green); }
+.c-amber  { color: var(--amber); }
+.c-red    { color: var(--red); }
+.c-purple { color: var(--purple); }
+
+/* ═══════════════════════════════════════════════
+   TABLE
+═══════════════════════════════════════════════ */
+.tbl-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .82rem; min-width: 360px; }
+thead { background: var(--shimmer); }
+th {
+  padding: 10px 14px; text-align: left; white-space: nowrap;
+  font-size: .67rem; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--text-3);
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 11px 14px; color: var(--text-2);
+  border-bottom: 1px solid var(--border);
+  transition: color .2s;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { transition: background .15s; }
+tbody tr:hover td { background: var(--shimmer); color: var(--text-1); }
+.td-mono { font-family: var(--mono); font-size: .8rem; }
+
+/* ═══════════════════════════════════════════════
+   PILLS / BADGES
+═══════════════════════════════════════════════ */
+.pill {
+  display: inline-block; padding: 3px 9px; border-radius: 20px;
+  font-size: .68rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap;
+}
+.pill-green  { background: var(--green-dim);  color: var(--green); }
+.pill-amber  { background: var(--amber-dim);  color: var(--amber); }
+.pill-red    { background: var(--red-dim);    color: var(--red); }
+.pill-gray   { background: var(--shimmer);    color: var(--text-3); border: 1px solid var(--border); }
+
+/* ═══════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 16px; border-radius: var(--r-sm); border: 1px solid var(--border);
+  font-family: var(--font); font-size: .82rem; font-weight: 600; cursor: pointer;
+  background: var(--bg-card); color: var(--text-2);
+  transition: all .2s var(--ease); white-space: nowrap;
+}
+.btn:hover { border-color: var(--border-md); color: var(--text-1); transform: translateY(-1px); box-shadow: var(--shadow-1); }
+.btn:active { transform: scale(.97); }
+.btn-primary {
+  background: var(--blue); color: #fff; border-color: transparent;
+  box-shadow: 0 4px 14px var(--blue-glow);
+}
+.btn-primary:hover { filter: brightness(1.1); color: #fff; }
+.btn-green  { background: var(--green-dim);  color: var(--green);  border-color: rgba(62,207,142,.2); }
+.btn-amber  { background: var(--amber-dim);  color: var(--amber);  border-color: rgba(246,166,35,.2); }
+.btn-red    { background: var(--red-dim);    color: var(--red);    border-color: rgba(240,82,82,.2); }
+.btn-purple { background: var(--purple-dim); color: var(--purple); border-color: rgba(167,139,250,.2); }
+.btn-blue   { background: var(--blue-dim);   color: var(--blue);   border-color: rgba(79,142,247,.2); }
+.btn-full { width: 100%; justify-content: center; padding: 13px 16px; font-size: .9rem; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ═══════════════════════════════════════════════
+   PROFILE
+═══════════════════════════════════════════════ */
+.profile-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 28px 20px 24px;
+  text-align: center;
+  margin-bottom: 12px;
+  position: relative; overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.profile-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 90px;
+  background: linear-gradient(135deg, rgba(79,142,247,.12), rgba(167,139,250,.1));
+  border-bottom: 1px solid var(--border);
+}
+.avatar-wrap { position: relative; display: inline-block; margin-bottom: 12px; }
+.avatar {
+  width: 76px; height: 76px; border-radius: 50%;
+  border: 3px solid var(--bg-card);
+  background: linear-gradient(135deg, var(--blue), var(--purple));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.7rem; font-weight: 800; color: #fff;
+  box-shadow: var(--shadow-2); overflow: hidden; position: relative; z-index: 1;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.avatar-edit {
+  position: absolute; bottom: 1px; right: 1px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--blue); border: 2px solid var(--bg-card);
+  color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; z-index: 2; transition: transform .2s var(--spring);
+}
+.avatar-edit:hover { transform: scale(1.15); }
+.profile-name  { font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em; margin-bottom: 4px; }
+.profile-role  {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: .78rem; font-weight: 600; color: var(--blue);
+  background: var(--blue-dim); padding: 4px 12px; border-radius: 20px; margin-bottom: 4px;
+}
+.profile-nip   { font-size: .75rem; color: var(--text-3); font-family: var(--mono); margin-top: 2px; }
+
+/* ═══════════════════════════════════════════════
+   FORM
+═══════════════════════════════════════════════ */
+.form-group { margin-bottom: 14px; }
+.form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label {
+  display: block; font-size: .73rem; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: var(--text-3); margin-bottom: 6px;
+}
+input, select, textarea {
+  width: 100%; padding: 11px 14px; border-radius: var(--r-sm);
+  background: var(--bg-input); border: 1px solid var(--border);
+  color: var(--text-1); font-size: .88rem; font-family: var(--font);
+  outline: none; transition: all .2s var(--ease);
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--blue); background: var(--bg-card);
+  box-shadow: 0 0 0 3px var(--blue-dim);
+}
+input::placeholder, textarea::placeholder { color: var(--text-3); }
+select option { background: var(--bg-raised); color: var(--text-1); }
+textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+input[type="time"] { font-family: var(--mono); }
+input[type="file"] { display: none; }
+
+/* ═══════════════════════════════════════════════
+   SCORE RING
+═══════════════════════════════════════════════ */
+.score-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 8px 0 16px;
+}
+.score-ring-svg { transform: rotate(-90deg); }
+.score-ring-bg { fill: none; stroke: var(--border); stroke-width: 8; }
+.score-ring-fill {
+  fill: none; stroke: var(--green); stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s var(--ease), stroke .3s;
+}
+.score-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.score-num {
+  font-family: var(--mono); font-size: 2rem; font-weight: 600;
+  color: var(--text-1); line-height: 1;
+}
+.score-max  { font-size: .7rem; color: var(--text-3); }
+.score-lbl  { font-size: .75rem; color: var(--text-2); margin-top: 8px; font-weight: 500; }
+.score-container { position: relative; width: 120px; height: 120px; }
+
+/* ═══════════════════════════════════════════════
+   CHART
+═══════════════════════════════════════════════ */
+.chart-tabs {
+  display: flex; gap: 4px; background: var(--bg-input);
+  border-radius: var(--r-sm); padding: 3px; margin-bottom: 16px;
+  border: 1px solid var(--border);
+}
+.chart-tab {
+  flex: 1; padding: 8px 6px; border: none; border-radius: 7px;
+  background: none; color: var(--text-3); font-family: var(--font);
+  font-size: .72rem; font-weight: 600; cursor: pointer; transition: all .2s var(--ease);
+  white-space: nowrap;
+}
+.chart-tab.active {
+  background: var(--bg-card); color: var(--blue);
+  box-shadow: var(--shadow-1);
+}
+.chart-box { height: 210px; position: relative; }
+
+/* ═══════════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════════ */
+.setting-item {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.setting-item:last-child { border-bottom: none; padding-bottom: 0; }
+.setting-item:first-child { padding-top: 0; }
+.setting-lbl  { font-size: .88rem; font-weight: 600; color: var(--text-1); }
+.setting-sub  { font-size: .73rem; color: var(--text-3); margin-top: 2px; }
+.setting-right { flex-shrink: 0; }
+
+/* Theme pill toggle */
+.theme-pill {
+  display: flex; align-items: center;
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 20px; padding: 3px; gap: 2px;
+}
+.theme-opt {
+  padding: 5px 12px; border-radius: 16px; border: none; background: none;
+  font-family: var(--font); font-size: .73rem; font-weight: 600;
+  color: var(--text-3); cursor: pointer; transition: all .2s var(--ease);
+  display: flex; align-items: center; gap: 5px;
+}
+.theme-opt.active {
+  background: var(--bg-card); color: var(--text-1);
+  box-shadow: var(--shadow-1);
+}
+
+/* Color swatches */
+.swatch-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.swatch {
+  width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+  border: 2px solid transparent; transition: all .2s var(--spring);
+}
+.swatch.active { border-color: var(--text-1); transform: scale(1.2); }
+
+/* Month nav */
+.month-nav {
+  display: flex; align-items: center; gap: 8px;
+}
+.month-nav-btn {
+  width: 28px; height: 28px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--bg-card);
+  color: var(--text-2); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s; font-size: .9rem;
+}
+.month-nav-btn:hover { border-color: var(--blue); color: var(--blue); }
+.month-label { font-size: .82rem; font-weight: 700; color: var(--text-1); min-width: 110px; text-align: center; }
+
+/* ═══════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════ */
+.modal {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: var(--overlay); align-items: center; justify-content: center;
+  backdrop-filter: blur(6px); padding: 20px;
+  animation: modalBg .25s var(--ease);
+}
+.modal.open { display: flex; }
+@keyframes modalBg { from{opacity:0} to{opacity:1} }
+.modal-box {
+  background: var(--bg-card); border: 1px solid var(--border-md);
+  border-radius: var(--r-lg); padding: 28px 24px;
+  width: 100%; max-width: 380px;
+  box-shadow: var(--shadow-3);
+  animation: modalIn .3s var(--spring);
+}
+@keyframes modalIn { from{opacity:0;transform:scale(.92) translateY(16px)} to{opacity:1;transform:none} }
+.modal-icon {
+  width: 52px; height: 52px; border-radius: 15px;
+  background: var(--red-dim); display: flex; align-items: center; justify-content: center;
+  font-size: 22px; margin-bottom: 16px;
+}
+.modal-title { font-size: 1.1rem; font-weight: 800; letter-spacing: -.03em; margin-bottom: 8px; }
+.modal-body  { font-size: .85rem; color: var(--text-2); line-height: 1.6; margin-bottom: 22px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+.toast-stack {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 999; display: flex; flex-direction: column; gap: 6px;
+  pointer-events: none; width: calc(100% - 32px); max-width: 340px;
+}
+.toast {
+  padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border-md);
+  font-size: .84rem; font-weight: 600;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: var(--shadow-2); backdrop-filter: blur(12px);
+  animation: toastIn .3s var(--spring), toastOut .3s var(--ease) 2.7s forwards;
+}
+.toast-success { background: rgba(16,185,129,.95); color: #fff; border-color: rgba(255,255,255,.15); }
+.toast-error   { background: rgba(239,68,68,.95);  color: #fff; border-color: rgba(255,255,255,.15); }
+.toast-info    { background: var(--bg-card); color: var(--text-1); }
+[data-theme="light"] .toast-info { background: rgba(255,255,255,.97); }
+@keyframes toastIn  { from{opacity:0;transform:translateY(-10px) scale(.96)} to{opacity:1;transform:none} }
+@keyframes toastOut { to{opacity:0;transform:translateY(-6px) scale(.96)} }
+
+/* ═══════════════════════════════════════════════
+   INSTALL BANNER
+═══════════════════════════════════════════════ */
+.install-bar {
+  display: none; align-items: center; gap: 12px;
+  background: var(--blue-dim); border: 1px solid rgba(79,142,247,.2);
+  border-radius: var(--r); padding: 14px 16px; margin: 0 16px 12px;
+}
+.install-bar.show { display: flex; }
+.install-bar-text { flex: 1; }
+.install-bar-text strong { display: block; font-size: .85rem; font-weight: 700; color: var(--blue); }
+.install-bar-text span  { font-size: .75rem; color: var(--text-2); }
+
+/* ═══════════════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════════════ */
+.empty-state {
+  text-align: center; padding: 36px 20px; color: var(--text-3);
+}
+.empty-state svg { opacity: .4; margin-bottom: 10px; }
+.empty-state p { font-size: .85rem; }
+
+/* ═══════════════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════════════ */
+.divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+/* ═══════════════════════════════════════════════
+   LIST ITEM (profile info)
+═══════════════════════════════════════════════ */
+.info-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+}
+.info-row:last-child { border-bottom: none; }
+.info-icon {
+  width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px;
+}
+.info-lbl  { font-size: .7rem; font-weight: 600; color: var(--text-3); letter-spacing: .03em; text-transform: uppercase; }
+.info-val  { font-size: .88rem; font-weight: 500; color: var(--text-1); margin-top: 1px; }
+
+/* ═══════════════════════════════════════════════
+   IZIN ALPHA & LEMBUR STYLES
+═══════════════════════════════════════════════ */
+.alpha-izin-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; border-radius: var(--r); border: 1.5px dashed var(--amber);
+  background: var(--amber-dim); color: var(--amber);
+  font-family: var(--font); font-size: .85rem; font-weight: 600;
+  cursor: pointer; width: 100%; margin-bottom: 10px;
+  transition: all .2s var(--ease);
+}
+.alpha-izin-btn:hover { background: rgba(246,166,35,.25); }
+.lembur-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; border-radius: var(--r); border: 1.5px dashed var(--purple);
+  background: var(--purple-dim); color: var(--purple);
+  font-family: var(--font); font-size: .85rem; font-weight: 600;
+  cursor: pointer; width: 100%; margin-bottom: 10px;
+  transition: all .2s var(--ease);
+}
+.lembur-btn:hover { background: rgba(167,139,250,.25); }
+.lembur-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 20px; font-size: .7rem; font-weight: 600;
+  background: var(--purple-dim); color: var(--purple);
+}
+.alpha-izin-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 20px; font-size: .7rem; font-weight: 600;
+  background: var(--amber-dim); color: var(--amber);
+}
+.lembur-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-radius: var(--r-sm);
+  background: var(--bg-input); border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+.lembur-row input[type=number] {
+  width: 90px; background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; color: var(--text-1);
+  font-family: var(--mono); font-size: .82rem; text-align: right;
+}
+.lembur-row input[type=number]:focus { outline: none; border-color: var(--purple); }
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media (min-width: 540px) {
+  .page-content { max-width: 520px; margin: 0 auto; }
+  .page-header  { max-width: 520px; margin: 0 auto; }
+  .bottom-nav   { max-width: 520px; left: 50%; right: auto; transform: translateX(-50%); border-radius: 20px 20px 0 0; }
+  .topbar       { max-width: 100%; }
+  .install-bar  { max-width: 520px; margin-left: auto; margin-right: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="glow-layer"></div>
+<div class="toast-stack" id="toastStack"></div>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon" id="brandIcon">🗓️</div>
+    <span class="brand-name" id="brandName">AbsenKu</span>
+  </div>
+  <div class="topbar-actions">
+    <button class="t-btn" id="themeBtn" onclick="toggleTheme()" title="Ganti tema">
+      <svg id="iconSun" width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:none">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+      </svg>
+      <svg id="iconMoon" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/>
+      </svg>
+    </button>
+    <button class="t-btn" onclick="showToast('Tidak ada notifikasi baru','info')" title="Notifikasi">
+      <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- INSTALL BANNER -->
+<div class="install-bar" id="installBar">
+  <div class="install-bar-text">
+    <strong>Pasang ke Homescreen</strong>
+    <span>Akses offline seperti aplikasi asli</span>
+  </div>
+  <button class="btn btn-primary" style="padding:8px 14px;font-size:.78rem" id="btnInstall">Install</button>
+</div>
+
+<!-- ══════════════════════ PAGE: HOME ══════════════════════ -->
+<div class="page active" id="page-home">
+  <div class="page-header">
+    <div>
+      <div class="page-title" id="greetText">Selamat Pagi</div>
+      <div class="page-subtitle" id="greetName">Karyawan</div>
+    </div>
+  </div>
+  <div class="page-content">
+
+    <!-- Clock -->
+    <div class="clock-hero">
+      <div class="clock-row">
+        <div class="clock-left">
+          <div class="clock-time" id="liveClock">00:00:00</div>
+          <div class="clock-date" id="liveDate">—</div>
+          <div id="statusBadge" class="clock-badge badge-pending">
+            <span class="badge-dot"></span>
+            <span id="statusText">Belum Absen</span>
+          </div>
+        </div>
+        <div class="clock-ring">
+          <svg width="30" height="30" fill="none" stroke="var(--blue)" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-grid">
+      <button class="action-btn ab-checkin" id="btnIn">
+        <div class="ab-icon">
+          <svg width="20" height="20" fill="none" stroke="white" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+          </svg>
+        </div>
+        <div>
+          <div class="ab-label">Absen Masuk</div>
+          <div class="ab-sub" id="inTimeLabel">Belum tercatat</div>
+        </div>
+      </button>
+      <button class="action-btn ab-checkout" id="btnOut" disabled>
+        <div class="ab-icon">
+          <svg width="20" height="20" fill="none" stroke="white" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16l4-4m0 0l-4-4m4 4H3m5-4v-1a3 3 0 013-3h7a3 3 0 013 3v10a3 3 0 01-3 3h-7a3 3 0 01-3-3v-1"/>
+          </svg>
+        </div>
+        <div>
+          <div class="ab-label">Absen Pulang</div>
+          <div class="ab-sub" id="outTimeLabel">Belum tercatat</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- Izin Alpha & Lembur Buttons -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+      <button class="alpha-izin-btn" onclick="openIzinAlphaModal()">
+        <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        Izin / Alpha
+      </button>
+      <button class="lembur-btn" onclick="openLemburModal()">
+        <svg width="17" height="17" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Input Lembur
+      </button>
+    </div>
+
+    <!-- Reminder nominal belum diisi -->
+    <div id="nominalReminder" style="display:none;align-items:center;gap:10px;padding:11px 14px;background:var(--amber-dim);border:1px solid rgba(246,166,35,.25);border-radius:var(--r);margin-bottom:12px;cursor:pointer" onclick="nav(document.querySelector('[data-page=\"gaji\"]'))">
+      <svg width="16" height="16" fill="none" stroke="var(--amber)" viewBox="0 0 24 24" style="flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span style="font-size:.78rem;color:var(--amber);font-weight:600;flex:1"></span>
+      <svg width="14" height="14" fill="none" stroke="var(--amber)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+    </div>
+
+    <!-- Stats -->
+    <p class="section-label">Bulan Ini</p>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-num c-green" id="qHadir">0</div>
+        <div class="stat-lbl">Hadir</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num c-amber" id="qLate">0</div>
+        <div class="stat-lbl">Terlambat</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num c-red" id="qAlpha">0</div>
+        <div class="stat-lbl">Alpha</div>
+      </div>
+    </div>
+
+    <!-- Recent -->
+    <p class="section-label">Absensi Terbaru</p>
+    <div class="card card-flush">
+      <div class="tbl-scroll">
+        <table><thead><tr>
+          <th>Hari</th><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Ket.</th>
+        </tr></thead>
+        <tbody id="recentTbody"></tbody></table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════ PAGE: REKAP ══════════════════════ -->
+<div class="page" id="page-rekap">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Rekap</div>
+      <div class="page-subtitle">Riwayat absensi bulanan</div>
+    </div>
+    <div class="month-nav">
+      <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" id="monthLabel">—</span>
+      <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+  <div class="page-content">
+
+    <!-- Summary row -->
+    <div class="stat-grid" id="rekapStats">
+      <div class="stat-card"><div class="stat-num c-green" id="rHadir">0</div><div class="stat-lbl">Hadir</div></div>
+      <div class="stat-card"><div class="stat-num c-amber" id="rLate">0</div><div class="stat-lbl">Terlambat</div></div>
+      <div class="stat-card"><div class="stat-num c-blue" id="rJam">0j</div><div class="stat-lbl">Total Jam</div></div>
+    </div>
+    <div class="card" style="padding:12px 16px;margin-bottom:12px;display:flex;align-items:center;gap:10px;background:var(--purple-dim);border-color:rgba(167,139,250,.2)">
+      <svg width="18" height="18" fill="none" stroke="var(--purple)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span style="font-size:.82rem;color:var(--purple);font-weight:600">Total Lembur Bulan Ini:</span>
+      <span id="rLembur" style="font-family:var(--mono);font-size:.85rem;color:var(--purple);font-weight:700;margin-left:auto">—</span>
+    </div>
+
+    <div class="card card-flush">
+      <div class="tbl-scroll">
+        <table><thead><tr>
+          <th>Hari</th><th>Tanggal</th><th>Masuk</th><th>Pulang</th><th>Durasi</th><th>Lembur</th><th>Ket.</th>
+        </tr></thead>
+        <tbody id="rekapTbody"></tbody></table>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:4px">
+      <button class="btn btn-green" onclick="exportExcel()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Excel
+      </button>
+      <button class="btn btn-blue" onclick="exportPDF()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        PDF
+      </button>
+      <button class="btn btn-red" onclick="openModal('resetModal')">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        Reset
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PAGE: KINERJA ══════════════════════ -->
+<div class="page" id="page-kinerja">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Kinerja</div>
+      <div class="page-subtitle">Grafik & analisis performa kerja</div>
+    </div>
+    <div class="month-nav">
+      <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" id="monthLabel2">—</span>
+      <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+  <div class="page-content">
+
+    <div class="card">
+      <div class="score-wrap">
+        <div class="score-container">
+          <svg class="score-ring-svg" width="120" height="120" viewBox="0 0 120 120">
+            <circle class="score-ring-bg" cx="60" cy="60" r="52"/>
+            <circle class="score-ring-fill" id="scoreArc" cx="60" cy="60" r="52"
+              stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+          </svg>
+          <div class="score-center">
+            <div class="score-num" id="scoreNum">—</div>
+            <div class="score-max">/100</div>
+          </div>
+        </div>
+        <div class="score-lbl" id="scoreLabel">Skor Kinerja Bulan Ini</div>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num c-blue" id="kHadir">0</div><div class="stat-lbl">Hari Hadir</div></div>
+      <div class="stat-card"><div class="stat-num c-green" id="kAvg">0j</div><div class="stat-lbl">Rata Jam</div></div>
+      <div class="stat-card"><div class="stat-num c-purple" id="kTepat">0%</div><div class="stat-lbl">Tepat Waktu</div></div>
+    </div>
+
+    <div class="chart-tabs" id="chartTabRow">
+      <button class="chart-tab active" data-chart="kehadiran">Kehadiran</button>
+      <button class="chart-tab" data-chart="jam">Jam Kerja</button>
+      <button class="chart-tab" data-chart="pie">Ringkasan</button>
+    </div>
+
+    <div class="card" style="padding:16px 16px 12px">
+      <div class="chart-box"><canvas id="mainChart"></canvas></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="exportKinerjaExcel()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Excel
+      </button>
+      <button class="btn btn-blue" onclick="exportKinerjaPDF()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+        PDF
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PAGE: PROFIL ══════════════════════ -->
+<div class="page" id="page-profil">
+  <div class="page-header"><div>
+    <div class="page-title">Profil</div>
+    <div class="page-subtitle">Data diri karyawan</div>
+  </div></div>
+  <div class="page-content">
+
+    <div class="profile-card">
+      <div class="avatar-wrap">
+        <div class="avatar" id="avatarEl"><span id="avatarInitial">?</span></div>
+        <button class="avatar-edit" onclick="document.getElementById('avatarFile').click()" title="Ganti foto">✎</button>
+        <input type="file" id="avatarFile" accept="image/*" onchange="handleAvatar(event)">
+      </div>
+      <div class="profile-name" id="dispName">Nama Karyawan</div>
+      <div class="profile-role" id="dispRole">
+        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        <span id="dispRoleText">Jabatan</span>
+      </div>
+      <div class="profile-nip" id="dispNIP">NIP: —</div>
+    </div>
+
+    <!-- Quick stats -->
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num c-green" id="pHadir">0</div><div class="stat-lbl">Total Hadir</div></div>
+      <div class="stat-card"><div class="stat-num c-blue" id="pJam">0j</div><div class="stat-lbl">Total Jam</div></div>
+      <div class="stat-card"><div class="stat-num c-purple" id="pSkor">0</div><div class="stat-lbl">Skor Kinerja</div></div>
+    </div>
+
+    <p class="section-label">Edit Profil</p>
+    <div class="card">
+      <div class="form-row">
+        <div class="form-group"><label>Nama Lengkap</label><input id="fNama" placeholder="Nama kamu"/></div>
+        <div class="form-group"><label>NIP / ID</label><input id="fNIP" placeholder="Nomor induk"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jabatan</label><input id="fJabatan" placeholder="Jabatan"/></div>
+        <div class="form-group"><label>Divisi</label><input id="fDivisi" placeholder="Divisi"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Email</label><input id="fEmail" type="email" placeholder="email@domain.com"/></div>
+        <div class="form-group"><label>Telepon</label><input id="fPhone" type="tel" placeholder="08xx"/></div>
+      </div>
+      <div class="form-group"><label>Perusahaan / Instansi</label><input id="fPerusahaan" placeholder="Nama perusahaan"/></div>
+      <div class="form-row">
+        <div class="form-group"><label>Jam Masuk Normal</label><input id="fJamMasuk" type="time" value="08:00"/></div>
+        <div class="form-group"><label>Jam Pulang Normal</label><input id="fJamPulang" type="time" value="17:00"/></div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="saveProfile()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Simpan Profil
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PAGE: SETTINGS ══════════════════════ -->
+<div class="page" id="page-settings">
+  <div class="page-header"><div>
+    <div class="page-title">Pengaturan</div>
+    <div class="page-subtitle">Personalisasi aplikasi</div>
+  </div></div>
+  <div class="page-content">
+
+    <p class="section-label">Tampilan</p>
+    <div class="card">
+      <!-- Theme -->
+      <div class="setting-item">
+        <div>
+          <div class="setting-lbl">Tema</div>
+          <div class="setting-sub">Pilih tampilan gelap atau terang</div>
+        </div>
+        <div class="setting-right">
+          <div class="theme-pill">
+            <button class="theme-opt" id="optDark" onclick="setTheme('dark')">
+              <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>
+              Gelap
+            </button>
+            <button class="theme-opt" id="optLight" onclick="setTheme('light')">
+              <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707M17.657 17.657l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"/></svg>
+              Terang
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- Accent -->
+      <div class="setting-item">
+        <div>
+          <div class="setting-lbl">Warna Aksen</div>
+          <div class="setting-sub">Warna utama antarmuka</div>
+        </div>
+        <div class="swatch-row">
+          <div class="swatch active" style="background:#4f8ef7" data-c="#4f8ef7" data-c2="#2563eb" onclick="setAccent(this)"></div>
+          <div class="swatch" style="background:#a78bfa" data-c="#a78bfa" data-c2="#7c3aed" onclick="setAccent(this)"></div>
+          <div class="swatch" style="background:#3ecf8e" data-c="#3ecf8e" data-c2="#059669" onclick="setAccent(this)"></div>
+          <div class="swatch" style="background:#f05252" data-c="#f05252" data-c2="#dc2626" onclick="setAccent(this)"></div>
+          <div class="swatch" style="background:#f6a623" data-c="#f6a623" data-c2="#d97706" onclick="setAccent(this)"></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="section-label">Identitas Aplikasi</p>
+    <div class="card">
+      <div class="setting-item">
+        <div><div class="setting-lbl">Nama Aplikasi</div><div class="setting-sub">Tampil di header & homescreen</div></div>
+        <input id="sAppName" value="AbsenKu" style="width:130px;text-align:right"/>
+      </div>
+      <div class="setting-item">
+        <div><div class="setting-lbl">Ikon (Emoji)</div><div class="setting-sub">Ikon di header & manifest</div></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span id="emojiPreview" style="font-size:1.5rem">🗓️</span>
+          <input id="sEmoji" value="🗓️" style="width:64px;text-align:center;font-size:1.2rem" maxlength="4"/>
+        </div>
+      </div>
+      <div class="setting-item" style="border-bottom:none;padding-bottom:0">
+        <div><div class="setting-lbl">Ikon Kustom</div><div class="setting-sub">Upload gambar untuk ikon</div></div>
+        <button class="btn btn-blue" style="font-size:.78rem;padding:7px 12px" onclick="document.getElementById('iconFile').click()">Upload PNG / JPG</button>
+        <input type="file" id="iconFile" accept=".png,.jpg,.jpeg" onchange="handleIconFile(event)"/>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="applySettings()">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        Terapkan
+      </button>
+      <button class="btn btn-red" onclick="openModal('resetModal')">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        Reset Data
+      </button>
+    </div>
+
+    <p class="section-label" style="margin-top:16px">Tentang</p>
+    <div class="card">
+      <div class="setting-item">
+        <div class="setting-lbl">Versi</div>
+        <span style="font-size:.82rem;color:var(--text-3);font-family:var(--mono)">2.1.0</span>
+      </div>
+      <div class="setting-item">
+        <div class="setting-lbl">Mode</div>
+        <span class="pill pill-green">PWA Offline ✓</span>
+      </div>
+      <div class="setting-item" style="border-bottom:none;padding-bottom:0">
+        <div class="setting-lbl">Storage</div>
+        <span id="storageInfo" style="font-size:.82rem;color:var(--text-3);font-family:var(--mono)">—</span>
+      </div>
+    </div>
+
+    <!-- Install -->
+    <div id="installSettingRow" style="display:none">
+      <p class="section-label">Instalasi</p>
+      <div class="card">
+        <div class="setting-item" style="border:none;padding:0">
+          <div><div class="setting-lbl">Install ke Homescreen</div><div class="setting-sub">Pasang sebagai PWA di perangkat</div></div>
+          <button class="btn btn-primary" style="font-size:.8rem;padding:9px 14px" id="btnInstallSettings">Install</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════ PAGE: SLIP GAJI ══════════════════════ -->
+<div class="page" id="page-gaji">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Slip Gaji</div>
+      <div class="page-subtitle">Rekap penghasilan bulanan</div>
+    </div>
+    <div class="month-nav">
+      <button class="month-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <span class="month-label" id="monthLabelGaji">—</span>
+      <button class="month-nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+  </div>
+  <div class="page-content">
+
+    <!-- Mode selection -->
+    <div class="salary-mode-tabs">
+      <button class="salary-mode-btn active" id="modeBtnTetap" onclick="switchSalaryMode('tetap')">
+        💰 Nominal Tetap
+      </button>
+      <button class="salary-mode-btn" id="modeBtnManual" onclick="switchSalaryMode('manual')">
+        ✏️ Manual Harian
+      </button>
+    </div>
+
+    <!-- MODE: TETAP -->
+    <div class="salary-panel active" id="panelTetap">
+      <p class="section-label">Pengaturan Gaji (Sekali Isi, Otomatis Selamanya)</p>
+      <div class="card">
+        <div style="padding:10px 12px;background:var(--blue-dim);border-radius:var(--r-sm);margin-bottom:14px;display:flex;align-items:flex-start;gap:8px">
+          <svg width="15" height="15" fill="none" stroke="var(--blue)" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span style="font-size:.76rem;color:var(--blue);font-weight:500;line-height:1.5">Isi nominal gaji per hari <strong>sekali saja</strong> — setiap hari absen otomatis masuk slip gaji tanpa perlu input ulang</span>
+        </div>
+        <div class="form-group">
+          <label>Nominal Gaji Per Hari (Rp)</label>
+          <input type="number" id="gajiPerHari" placeholder="Contoh: 150000" min="0" style="font-family:var(--mono)"/>
+        </div>
+        <div class="form-group">
+          <label>Tunjangan Tambahan / Bulan (Rp)</label>
+          <input type="number" id="tunjanganTetap" placeholder="Opsional, contoh: 50000" min="0" style="font-family:var(--mono)"/>
+        </div>
+        <div class="form-group">
+          <label>Potongan / Bulan (Rp)</label>
+          <input type="number" id="potonganTetap" placeholder="Opsional, contoh: 25000" min="0" style="font-family:var(--mono)"/>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="simpanGajiTetap()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Simpan & Aktifkan Otomatis
+        </button>
+      </div>
+
+      <p class="section-label">Rekap Slip Gaji — <span id="rekapPeriodeTetap">—</span></p>
+      <div id="slipPreviewTetap"></div>
+
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-blue" onclick="exportSlipGajiPDF('tetap')">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          Download PDF Slip
+        </button>
+        <button class="btn btn-green" onclick="exportSlipGajiExcel('tetap')">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Export Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- MODE: MANUAL -->
+    <div class="salary-panel" id="panelManual">
+      <p class="section-label">Input Penghasilan Harian (Isi Setiap Hari)</p>
+      <div class="card">
+        <div style="padding:10px 12px;background:var(--amber-dim);border-radius:var(--r-sm);margin-bottom:14px;display:flex;align-items:flex-start;gap:8px">
+          <svg width="15" height="15" fill="none" stroke="var(--amber)" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+          <span style="font-size:.76rem;color:var(--amber);font-weight:500;line-height:1.5">Nominal <strong>diisi tiap hari</strong> sesuai pendapatan aktual — cocok untuk penghasilan yang berbeda setiap harinya</span>
+        </div>
+        <div class="form-group">
+          <label>Tunjangan Tambahan / Bulan (Rp)</label>
+          <input type="number" id="tunjanganManual" placeholder="Opsional" min="0" style="font-family:var(--mono)"/>
+        </div>
+        <div class="form-group">
+          <label>Potongan / Bulan (Rp)</label>
+          <input type="number" id="potonganManual" placeholder="Opsional" min="0" style="font-family:var(--mono)"/>
+        </div>
+      </div>
+
+      <div id="dailyGajiList"></div>
+
+      <div class="card" style="margin-top:12px">
+        <p style="font-size:.75rem;color:var(--green);margin-bottom:10px;display:flex;align-items:center;gap:6px">
+          <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Nominal harian tersimpan otomatis saat diketik
+        </p>
+        <button class="btn btn-primary btn-full" onclick="simpanGajiManual()">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Simpan Tunjangan & Potongan
+        </button>
+      </div>
+
+      <p class="section-label">Rekap Slip Gaji</p>
+      <div id="slipPreviewManual"></div>
+
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-blue" onclick="exportSlipGajiPDF('manual')">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          Download PDF Slip
+        </button>
+        <button class="btn btn-green" onclick="exportSlipGajiExcel('manual')">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Export Excel
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav">
+  <button class="nav-item active" data-page="home" onclick="nav(this)">
+    <div class="nav-icon">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+    </div>
+    Beranda
+  </button>
+  <button class="nav-item" data-page="rekap" onclick="nav(this)">
+    <div class="nav-icon">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    </div>
+    Rekap
+  </button>
+  <button class="nav-item" data-page="kinerja" onclick="nav(this)">
+    <div class="nav-icon">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+    </div>
+    Kinerja
+  </button>
+  <button class="nav-item" data-page="profil" onclick="nav(this)">
+    <div class="nav-icon">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+    </div>
+    Profil
+  </button>
+  <button class="nav-item" data-page="gaji" onclick="nav(this)">
+    <div class="nav-icon">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+    </div>
+    Slip Gaji
+  </button>
+  <button class="nav-item" data-page="settings" onclick="nav(this)">
+    <div class="nav-icon">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    </div>
+    Setelan
+  </button>
+</nav>
+
+<!-- Izin Alpha Modal -->
+<div class="modal" id="izinAlphaModal">
+  <div class="modal-box">
+    <div class="modal-icon" style="background:var(--amber-dim);font-size:22px">📋</div>
+    <div class="modal-title">Izin / Alpha Manual</div>
+    <div class="modal-body">Catat ketidakhadiran dengan alasan izin, sakit, atau alpha.</div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:6px;display:block">Tanggal</label>
+      <input type="date" id="izinDate" style="width:100%;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg-input);color:var(--text-1);font-family:var(--font);font-size:.88rem"/>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:6px;display:block">Jenis</label>
+      <select id="izinJenis" style="width:100%;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg-input);color:var(--text-1);font-family:var(--font);font-size:.88rem">
+        <option value="Izin">Izin</option>
+        <option value="Sakit">Sakit</option>
+        <option value="Cuti">Cuti</option>
+        <option value="Alpha">Alpha</option>
+      </select>
+    </div>
+    <div class="form-group" style="margin-bottom:16px">
+      <label style="font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:6px;display:block">Keterangan (opsional)</label>
+      <input type="text" id="izinKet" placeholder="Contoh: Demam, keperluan keluarga..." style="width:100%;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg-input);color:var(--text-1);font-family:var(--font);font-size:.88rem"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('izinAlphaModal')">Batal</button>
+      <button class="btn" style="background:var(--amber);color:#fff;border-color:var(--amber)" onclick="simpanIzinAlpha()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lembur Modal -->
+<div class="modal" id="lemburModal">
+  <div class="modal-box">
+    <div class="modal-icon" style="background:var(--purple-dim);font-size:22px">⏰</div>
+    <div class="modal-title">Input Lembur</div>
+    <div class="modal-body">Catat jam lembur dan nominal yang diterima.</div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:6px;display:block">Tanggal</label>
+      <input type="date" id="lemburDate" style="width:100%;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg-input);color:var(--text-1);font-family:var(--font);font-size:.88rem"/>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:6px;display:block">Lama Lembur (jam)</label>
+      <input type="number" id="lemburJam" min="0.5" step="0.5" placeholder="Contoh: 2" oninput="updateLemburPreview()" style="width:100%;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg-input);color:var(--text-1);font-family:var(--mono);font-size:.88rem"/>
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label style="font-size:.8rem;font-weight:600;color:var(--text-2);margin-bottom:6px;display:block">Nominal per Jam (Rp)</label>
+      <input type="number" id="lemburNominalPerJam" min="0" placeholder="Contoh: 25000" oninput="updateLemburPreview()" style="width:100%;padding:10px 14px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg-input);color:var(--text-1);font-family:var(--mono);font-size:.88rem"/>
+    </div>
+    <div id="lemburPreview" style="padding:10px 14px;border-radius:var(--r-sm);background:var(--purple-dim);margin-bottom:16px;display:none">
+      <span style="font-size:.8rem;color:var(--purple);font-weight:600">Total Lembur: </span>
+      <span id="lemburTotalPreview" style="font-family:var(--mono);font-size:.88rem;color:var(--purple);font-weight:700"></span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('lemburModal')">Batal</button>
+      <button class="btn" style="background:var(--purple);color:#fff;border-color:var(--purple)" onclick="simpanLembur()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal" id="resetModal">
+  <div class="modal-box">
+    <div class="modal-icon">🗑️</div>
+    <div class="modal-title">Reset Semua Data?</div>
+    <div class="modal-body">Semua data absensi akan <strong>dihapus permanen</strong> dan tidak bisa dikembalikan. Pastikan sudah export terlebih dahulu.</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('resetModal')">Batal</button>
+      <button class="btn btn-red" onclick="resetAllData()">Hapus Sekarang</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   CONSTANTS
+═══════════════════════════════════════════════ */
+const K_ATT  = 'absenku_att';
+const K_PROF = 'absenku_prof';
+const K_SET  = 'absenku_set';
+const K_THEME = 'absenku_theme';
+const K_GAJI = 'absenku_gaji';
+const K_LEMBUR = 'absenku_lembur';
+
+const DAYS   = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+/* ═══════════════════════════════════════════════
+   STORAGE
+═══════════════════════════════════════════════ */
+function ls(k, d=null) { try { const v=localStorage.getItem(k); return v?JSON.parse(v):d; } catch { return d; } }
+function ss(k,v) { try { localStorage.setItem(k,JSON.stringify(v)); } catch{} }
+
+let att  = ls(K_ATT, []);
+let prof = ls(K_PROF, { nama:'', nip:'', jabatan:'', divisi:'', email:'', phone:'', perusahaan:'', jamMasuk:'08:00', jamPulang:'17:00', avatarUrl:'' });
+let cfg  = ls(K_SET,  { appName:'AbsenKu', emoji:'🗓️', accent:'#4f8ef7', accent2:'#2563eb', iconUrl:'' });
+let currentTheme = ls(K_THEME, 'dark');
+let gajiData = ls(K_GAJI, { mode:'tetap', perHari:0, tunjangan:0, potongan:0, manualNominal:{} });
+let lemburData = ls(K_LEMBUR, {}); // key: 'DD/MM/YYYY' => { jam, nominalPerJam, total }
+
+/* ═══════════════════════════════════════════════
+   PWA — MANIFEST + SW
+═══════════════════════════════════════════════ */
+
+// Konversi dataURL gambar apapun → PNG dataURL (guarantee PNG untuk manifest)
+function toPngDataUrl(srcDataUrl, size, cb) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0, size, size);
+    cb(c.toDataURL('image/png'));
+  };
+  img.onerror = () => cb(srcDataUrl); // fallback
+  img.src = srcDataUrl;
+}
+
+// Buat ikon PNG dari emoji lewat canvas
+function makeIcon(emoji, sz=192) {
+  const c = document.createElement('canvas'); c.width=sz; c.height=sz;
+  const x = c.getContext('2d');
+  x.fillStyle = '#111827'; x.beginPath();
+  if(x.roundRect) x.roundRect(0,0,sz,sz,sz*.22); else x.rect(0,0,sz,sz);
+  x.fill();
+  x.font = `${sz*.52}px serif`; x.textAlign='center'; x.textBaseline='middle';
+  x.fillText(emoji, sz/2, sz/2+sz*.04);
+  return c.toDataURL('image/png');
+}
+
+// Konversi dataURL → Blob → Object URL (Chrome butuh ini untuk manifest icon)
+function dataUrlToObjectUrl(dataUrl) {
+  const [head, data] = dataUrl.split(',');
+  const mime = head.match(/:(.*?);/)[1];
+  const bin  = atob(data);
+  const arr  = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  const blob = new Blob([arr], {type: mime});
+  return URL.createObjectURL(blob);
+}
+
+// Simpan object URL lama agar bisa di-revoke
+let _prevIconObjUrl192 = null, _prevIconObjUrl512 = null, _prevManifestUrl = null;
+
+function updateManifest() {
+  const baseIcon = cfg.iconUrl || makeIcon(cfg.emoji||'🗓️');
+  // Pastikan kedua ukuran icon tersedia sebagai PNG object URL
+  toPngDataUrl(baseIcon, 192, png192 => {
+    toPngDataUrl(baseIcon, 512, png512 => {
+      // Revoke URL lama supaya tidak memory leak
+      if(_prevIconObjUrl192) URL.revokeObjectURL(_prevIconObjUrl192);
+      if(_prevIconObjUrl512) URL.revokeObjectURL(_prevIconObjUrl512);
+      if(_prevManifestUrl)   URL.revokeObjectURL(_prevManifestUrl);
+
+      const objUrl192 = dataUrlToObjectUrl(png192);
+      const objUrl512 = dataUrlToObjectUrl(png512);
+      _prevIconObjUrl192 = objUrl192;
+      _prevIconObjUrl512 = objUrl512;
+
+      const appName = cfg.appName || 'AbsenKu';
+      const mf = {
+        id: '/',
+        name: appName,
+        short_name: appName.slice(0,12),
+        description: 'Aplikasi absensi karyawan',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: currentTheme==='light' ? '#f5f7fc' : '#090e1a',
+        theme_color: cfg.accent || '#4f8ef7',
+        icons: [
+          { src: objUrl192, sizes: '192x192', type: 'image/png' },
+          { src: objUrl512, sizes: '512x512', type: 'image/png' },
+          { src: objUrl512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      };
+
+      const mfBlob = new Blob([JSON.stringify(mf)], {type:'application/manifest+json'});
+      const mfUrl  = URL.createObjectURL(mfBlob);
+      _prevManifestUrl = mfUrl;
+
+      // Update link tag
+      const link = document.getElementById('manifestLink');
+      link.href = mfUrl;
+
+      // Update apple-touch-icon
+      document.getElementById('appIcon').href = png192;
+
+      // Update meta theme-color
+      document.getElementById('metaThemeColor').content = mf.theme_color;
+    });
+  });
+}
+
+// ── Service Worker ──────────────────────────────────────────────────────────
+// Tulis SW ke localStorage supaya bisa diakses sebagai same-origin resource
+// Chrome tidak izinkan SW dari blob: URL untuk scope yang benar
+(function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+
+  const swCode = `
+const CACHE = 'absenku-v4';
+self.addEventListener('install', e => {
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    ).then(() => clients.claim())
+  );
+});
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  if (e.request.url.startsWith('blob:')) return;
+  e.respondWith(
+    caches.open(CACHE).then(async cache => {
+      const cached = await cache.match(e.request);
+      try {
+        const fresh = await fetch(e.request);
+        if (fresh.ok) cache.put(e.request, fresh.clone());
+        return fresh;
+      } catch {
+        return cached || new Response('Offline', { status: 503 });
+      }
+    })
+  );
+});`;
+
+  // Blob URL untuk SW — tetap digunakan tapi dengan workaround scope
+  const swBlob = new Blob([swCode], { type: 'text/javascript' });
+  const swUrl  = URL.createObjectURL(swBlob);
+
+  navigator.serviceWorker.register(swUrl, { scope: './' })
+    .then(reg => {
+      console.log('[SW] Registered, scope:', reg.scope);
+    })
+    .catch(err => {
+      console.warn('[SW] Register failed:', err.message);
+      // Fallback: coba tanpa scope
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    });
+})();
+
+/* ═══════════════════════════════════════════════
+   THEME
+═══════════════════════════════════════════════ */
+function setTheme(t) {
+  currentTheme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  ss(K_THEME, t);
+  document.getElementById('metaThemeColor').content = t==='light'?'#f5f7fc':'#090e1a';
+  document.getElementById('iconSun').style.display  = t==='dark'  ? 'block':'none';
+  document.getElementById('iconMoon').style.display = t==='light' ? 'block':'none';
+  document.getElementById('optDark').classList.toggle('active',  t==='dark');
+  document.getElementById('optLight').classList.toggle('active', t==='light');
+  if(chartInst) {
+    const d=getMonthData(vY,vM);
+    drawChart(activeTab,d);
+  }
+}
+function toggleTheme() { setTheme(currentTheme==='dark'?'light':'dark'); }
+
+/* ═══════════════════════════════════════════════
+   ACCENT COLOR
+═══════════════════════════════════════════════ */
+function setAccent(el) {
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  cfg.accent  = el.dataset.c;
+  cfg.accent2 = el.dataset.c2 || el.dataset.c;
+  applyAccent();
+}
+function applyAccent() {
+  const r = document.documentElement.style;
+  r.setProperty('--blue', cfg.accent);
+  r.setProperty('--blue-dim',  cfg.accent + '26');
+  r.setProperty('--blue-glow', cfg.accent + '50');
+}
+
+/* ═══════════════════════════════════════════════
+   CLOCK
+═══════════════════════════════════════════════ */
+function tick() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const ss2= String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('liveClock').textContent = `${hh}:${mm}:${ss2}`;
+  document.getElementById('liveDate').textContent  = `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+  // greet
+  const h=now.getHours();
+  const g=h<11?'Selamat Pagi':h<15?'Selamat Siang':h<18?'Selamat Sore':'Selamat Malam';
+  document.getElementById('greetText').textContent=g;
+}
+setInterval(tick,1000); tick();
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════ */
+const fd = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+const ft = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+const todayKey = () => fd(new Date());
+const todayEntry = () => att.find(e=>e.date===todayKey());
+
+function durMins(ci,co) {
+  if(!ci||!co) return 0;
+  const [h1,m1]=ci.split(':').map(Number), [h2,m2]=co.split(':').map(Number);
+  return Math.max(0,(h2*60+m2)-(h1*60+m1));
+}
+function durStr(ci,co) {
+  const m=durMins(ci,co); if(!m) return '—';
+  return `${Math.floor(m/60)}j ${m%60}m`;
+}
+function ket(e) {
+  if(e.izin) return e.izin; // Izin, Sakit, Cuti, Alpha
+  if(!e.checkIn) return 'Alpha';
+  const [h,m]=e.checkIn.split(':').map(Number);
+  const [lh,lm]=(prof.jamMasuk||'08:00').split(':').map(Number);
+  if(!e.checkOut) return 'Belum Pulang';
+  return (h*60+m)>(lh*60+lm+10)?'Terlambat':'Tepat Waktu';
+}
+function ketPill(k) {
+  const map={'Tepat Waktu':'green','Terlambat':'amber','Alpha':'red','Belum Pulang':'gray','Izin':'blue','Sakit':'blue','Cuti':'purple'};
+  return `<span class="pill pill-${map[k]||'gray'}">${k}</span>`;
+}
+function calcStats(data) {
+  const hadir = data.filter(e=>e.checkIn).length;
+  const late  = data.filter(e=>ket(e)==='Terlambat').length;
+  const alpha = data.filter(e=>!e.checkIn).length;
+  const totalM= data.reduce((s,e)=>s+durMins(e.checkIn,e.checkOut),0);
+  const avgH  = hadir>0 ? +(totalM/hadir/60).toFixed(1) : 0;
+  const tepat = hadir>0 ? Math.round(((hadir-late)/hadir)*100) : 0;
+  const skor  = Math.round((hadir/(hadir+alpha||1))*50 + (tepat/100)*30 + Math.min(avgH/8,1)*20);
+  return {hadir,late,alpha,totalM,avgH,tepat,skor};
+}
+
+/* ═══════════════════════════════════════════════
+   MONTH FILTER
+═══════════════════════════════════════════════ */
+let vY=new Date().getFullYear(), vM=new Date().getMonth();
+function getMonthData(y,m) {
+  return att.filter(e=>{
+    if(!e.date) return false;
+    const p=e.date.split('/');
+    return p.length===3 && +p[2]===y && +p[1]-1===m;
+  });
+}
+function changeMonth(d) {
+  vM+=d; if(vM<0){vM=11;vY--;} if(vM>11){vM=0;vY++;}
+  renderRekap(); renderKinerja();
+  if(document.getElementById('page-gaji').classList.contains('active')) renderGaji();
+}
+function syncMonthLabels() {
+  const lbl=`${MONTHS[vM].slice(0,3)} ${vY}`;
+  document.getElementById('monthLabel').textContent=lbl;
+  document.getElementById('monthLabel2').textContent=lbl;
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER HOME
+═══════════════════════════════════════════════ */
+function renderHome() {
+  const e=todayEntry();
+  const btnIn=document.getElementById('btnIn');
+  const btnOut=document.getElementById('btnOut');
+  const badge=document.getElementById('statusBadge');
+  const stxt=document.getElementById('statusText');
+
+  if(!e) {
+    badge.className='clock-badge badge-pending';
+    stxt.textContent='Belum Absen';
+    btnIn.disabled=false; btnOut.disabled=true;
+    document.getElementById('inTimeLabel').textContent='Belum tercatat';
+    document.getElementById('outTimeLabel').textContent='Belum tercatat';
+  } else if(e.checkIn&&!e.checkOut) {
+    badge.className='clock-badge badge-in';
+    stxt.textContent=`Masuk pukul ${e.checkIn}`;
+    btnIn.disabled=true; btnOut.disabled=false;
+    document.getElementById('inTimeLabel').textContent=e.checkIn;
+    document.getElementById('outTimeLabel').textContent='Belum tercatat';
+  } else {
+    badge.className='clock-badge badge-done';
+    stxt.textContent=`${e.checkIn} — ${e.checkOut}`;
+    btnIn.disabled=true; btnOut.disabled=true;
+    document.getElementById('inTimeLabel').textContent=e.checkIn;
+    document.getElementById('outTimeLabel').textContent=e.checkOut;
+  }
+
+  const s=calcStats(getMonthData(new Date().getFullYear(),new Date().getMonth()));
+  document.getElementById('qHadir').textContent=s.hadir;
+  document.getElementById('qLate').textContent=s.late;
+  document.getElementById('qAlpha').textContent=s.alpha;
+  document.getElementById('greetName').textContent=prof.nama||'Karyawan';
+
+  // Cek nominal yang belum diisi (hari lalu, bukan hari ini)
+  const todayStr = fd(new Date());
+  const thisMonthData = getMonthData(new Date().getFullYear(), new Date().getMonth());
+  const mn = gajiData.manualNominal||{};
+  const belumIsiKemarin = thisMonthData.filter(e =>
+    e.checkIn && e.date !== todayStr && !(mn[e.date] > 0)
+  );
+  const reminderEl = document.getElementById('nominalReminder');
+  if(reminderEl) {
+    if(belumIsiKemarin.length > 0 && gajiData.mode === 'manual') {
+      reminderEl.style.display = 'flex';
+      reminderEl.querySelector('span').textContent =
+        `${belumIsiKemarin.length} hari lalu belum diisi penghasilan — isi di tab Slip Gaji`;
+    } else {
+      reminderEl.style.display = 'none';
+    }
+  }
+
+  const recent=[...att].reverse().slice(0,5);
+  const tb=document.getElementById('recentTbody');
+  if(!recent.length) {
+    tb.innerHTML=`<tr><td colspan="5"><div class="empty-state"><svg width="40" height="40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><p>Belum ada data absensi</p></div></td></tr>`;
+  } else {
+    tb.innerHTML=recent.map(e=>`
+      <tr>
+        <td>${e.day}</td>
+        <td class="td-mono">${e.date}</td>
+        <td class="td-mono" style="color:var(--blue)">${e.checkIn||'—'}</td>
+        <td class="td-mono" style="color:var(--green)">${e.checkOut||'—'}</td>
+        <td>${ketPill(ket(e))}</td>
+      </tr>`).join('');
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER REKAP
+═══════════════════════════════════════════════ */
+function renderRekap() {
+  syncMonthLabels();
+  const data=getMonthData(vY,vM);
+  const s=calcStats(data);
+  document.getElementById('rHadir').textContent=s.hadir;
+  document.getElementById('rLate').textContent=s.late;
+
+  // Hitung total lembur bulan ini
+  const totalLemburNominal = data.reduce((sum,e)=>{
+    const ld = lemburData[e.date];
+    return sum + (ld ? ld.total : 0);
+  },0);
+  const totalLemburJam = data.reduce((sum,e)=>{
+    const ld = lemburData[e.date];
+    return sum + (ld ? (ld.jam||0) : 0);
+  },0);
+  document.getElementById('rJam').textContent=Math.floor(s.totalM/60)+'j';
+
+  // Update lembur summary if element exists
+  const rLemburEl = document.getElementById('rLembur');
+  if(rLemburEl) rLemburEl.textContent = totalLemburJam+'j / '+fmtRp(totalLemburNominal);
+
+  const tb=document.getElementById('rekapTbody');
+  if(!data.length) {
+    tb.innerHTML=`<tr><td colspan="7"><div class="empty-state"><svg width="40" height="40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg><p>Tidak ada data bulan ini</p></div></td></tr>`;
+  } else {
+    tb.innerHTML=[...data].reverse().map(e=>{
+      const ld = lemburData[e.date];
+      const lemburCell = ld
+        ? `<span class="lembur-badge">⏰ ${ld.jam}j &nbsp;${fmtRp(ld.total)}</span>`
+        : `<span style="color:var(--text-3);font-size:.78rem">—</span>`;
+      return `<tr>
+        <td>${e.day}</td>
+        <td class="td-mono">${e.date}</td>
+        <td class="td-mono" style="color:var(--blue)">${e.checkIn||'—'}</td>
+        <td class="td-mono" style="color:var(--green)">${e.checkOut||'—'}</td>
+        <td class="td-mono">${durStr(e.checkIn,e.checkOut)}</td>
+        <td>${lemburCell}</td>
+        <td>${ketPill(ket(e))}</td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   RENDER KINERJA
+═══════════════════════════════════════════════ */
+let chartInst=null, activeTab='kehadiran';
+
+function renderKinerja() {
+  syncMonthLabels();
+  const data=getMonthData(vY,vM);
+  const s=calcStats(data);
+  document.getElementById('kHadir').textContent=s.hadir;
+  document.getElementById('kAvg').textContent=s.avgH+'j';
+  document.getElementById('kTepat').textContent=s.tepat+'%';
+  document.getElementById('scoreNum').textContent=s.skor;
+  // ring
+  const circ=326.7, off=circ-(s.skor/100)*circ;
+  const arc=document.getElementById('scoreArc');
+  arc.style.strokeDashoffset=circ; // reset
+  arc.style.stroke=s.skor>=75?'var(--green)':s.skor>=50?'var(--amber)':'var(--red)';
+  setTimeout(()=>arc.style.strokeDashoffset=off, 50);
+  drawChart(activeTab,data);
+}
+
+function drawChart(type,data) {
+  const ctx=document.getElementById('mainChart').getContext('2d');
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  const isDark=currentTheme==='dark';
+  const gridColor=isDark?'rgba(255,255,255,.06)':'rgba(0,0,0,.06)';
+  const tickColor=isDark?'#445577':'#99aacc';
+  const accent=cfg.accent||'#4f8ef7';
+
+  const baseOpts={
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:tickColor,font:{size:11,family:'Outfit'},boxWidth:12,padding:14}}},
+    animation:{duration:500,easing:'easeInOutQuart'}
+  };
+
+  let cfg2={type:'bar', data:{}, options:{}};
+
+  if(type==='kehadiran') {
+    const weeks={};
+    data.forEach(e=>{
+      const p=e.date.split('/'); const d=new Date(+p[2],+p[1]-1,+p[0]);
+      const w='Mg '+Math.ceil(d.getDate()/7);
+      if(!weeks[w]) weeks[w]={h:0,l:0};
+      if(e.checkIn){weeks[w].h++; if(ket(e)==='Terlambat') weeks[w].l++;}
+    });
+    const lbs=Object.keys(weeks);
+    cfg2={
+      type:'bar',
+      data:{labels:lbs,datasets:[
+        {label:'Hadir',data:lbs.map(w=>weeks[w].h),backgroundColor:accent+'55',borderColor:accent,borderWidth:2,borderRadius:6,borderSkipped:false},
+        {label:'Terlambat',data:lbs.map(w=>weeks[w].l),backgroundColor:'#f6a62355',borderColor:'#f6a623',borderWidth:2,borderRadius:6,borderSkipped:false}
+      ]},
+      options:{...baseOpts,scales:{x:{ticks:{color:tickColor,font:{size:11}},grid:{color:gridColor}},y:{ticks:{color:tickColor,font:{size:11},stepSize:1},grid:{color:gridColor},beginAtZero:true}}}
+    };
+  } else if(type==='jam') {
+    const filtered=data.filter(e=>e.checkIn&&e.checkOut);
+    const lbs=filtered.map(e=>e.date.slice(0,5));
+    const vals=filtered.map(e=>+(durMins(e.checkIn,e.checkOut)/60).toFixed(1));
+    cfg2={
+      type:'line',
+      data:{labels:lbs,datasets:[{
+        label:'Jam Kerja',data:vals,
+        borderColor:accent,borderWidth:2.5,fill:true,tension:.4,
+        backgroundColor: isDark?accent+'18':accent+'22',
+        pointBackgroundColor:accent,pointRadius:4,pointHoverRadius:6,
+        pointBorderColor:isDark?'#090e1a':'#fff',pointBorderWidth:2
+      }]},
+      options:{...baseOpts,scales:{x:{ticks:{color:tickColor,font:{size:10}},grid:{color:gridColor}},y:{ticks:{color:tickColor,font:{size:11}},grid:{color:gridColor},beginAtZero:true}}}
+    };
+  } else { // pie
+    const s=calcStats(data);
+    cfg2={
+      type:'doughnut',
+      data:{
+        labels:['Tepat Waktu','Terlambat','Alpha'],
+        datasets:[{data:[s.hadir-s.late,s.late,s.alpha],backgroundColor:[accent+'cc','#f6a623cc','#f05252cc'],borderColor:isDark?'#141d2e':'#ffffff',borderWidth:3,hoverOffset:8}]
+      },
+      options:{...baseOpts,cutout:'65%',plugins:{...baseOpts.plugins,legend:{...baseOpts.plugins.legend,position:'bottom'}}}
+    };
+  }
+  chartInst=new Chart(ctx,cfg2);
+}
+
+document.getElementById('chartTabRow').addEventListener('click',e=>{
+  const t=e.target.closest('.chart-tab'); if(!t) return;
+  document.querySelectorAll('.chart-tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  activeTab=t.dataset.chart;
+  drawChart(activeTab, getMonthData(vY,vM));
+});
+
+/* ═══════════════════════════════════════════════
+   RENDER PROFILE
+═══════════════════════════════════════════════ */
+// Hanya update tampilan display + avatar + stats — TIDAK menimpa isian form
+function renderProfileDisplay() {
+  document.getElementById('dispName').textContent     = prof.nama     || 'Nama Karyawan';
+  document.getElementById('dispRoleText').textContent = [prof.jabatan, prof.divisi].filter(Boolean).join(' · ') || 'Jabatan';
+  document.getElementById('dispNIP').textContent      = 'NIP: ' + (prof.nip || '—');
+
+  // Greeting di beranda ikut nama yang tersimpan
+  document.getElementById('greetName').textContent = prof.nama || 'Karyawan';
+
+  // Avatar
+  const ini = (prof.nama || '?').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || '?';
+  const av  = document.getElementById('avatarEl');
+  if (prof.avatarUrl) {
+    av.innerHTML = `<img src="${prof.avatarUrl}" alt="avatar">`;
+  } else {
+    av.innerHTML = `<span>${ini}</span>`;
+  }
+
+  // Stats ringkasan
+  const s = calcStats(att);
+  document.getElementById('pHadir').textContent = s.hadir;
+  document.getElementById('pJam').textContent   = Math.floor(s.totalM / 60) + 'j';
+  document.getElementById('pSkor').textContent  = s.skor;
+}
+
+// Isi form dari data tersimpan — dipanggil HANYA saat pertama kali buka halaman profil
+let profileFormLoaded = false;
+function loadProfileForm() {
+  document.getElementById('fNama').value      = prof.nama       || '';
+  document.getElementById('fNIP').value       = prof.nip        || '';
+  document.getElementById('fJabatan').value   = prof.jabatan    || '';
+  document.getElementById('fDivisi').value    = prof.divisi     || '';
+  document.getElementById('fEmail').value     = prof.email      || '';
+  document.getElementById('fPhone').value     = prof.phone      || '';
+  document.getElementById('fPerusahaan').value= prof.perusahaan || '';
+  document.getElementById('fJamMasuk').value  = prof.jamMasuk   || '08:00';
+  document.getElementById('fJamPulang').value = prof.jamPulang  || '17:00';
+  profileFormLoaded = true;
+}
+
+// renderProfile dipanggil tiap kali buka tab profil
+function renderProfile() {
+  renderProfileDisplay();
+  // Form hanya diisi dari localStorage sekali, supaya tidak reset ketikan user
+  if (!profileFormLoaded) loadProfileForm();
+}
+
+function saveProfile() {
+  // Baca dari form, simpan ke prof
+  prof.nama       = document.getElementById('fNama').value.trim();
+  prof.nip        = document.getElementById('fNIP').value.trim();
+  prof.jabatan    = document.getElementById('fJabatan').value.trim();
+  prof.divisi     = document.getElementById('fDivisi').value.trim();
+  prof.email      = document.getElementById('fEmail').value.trim();
+  prof.phone      = document.getElementById('fPhone').value.trim();
+  prof.perusahaan = document.getElementById('fPerusahaan').value.trim();
+  prof.jamMasuk   = document.getElementById('fJamMasuk').value;
+  prof.jamPulang  = document.getElementById('fJamPulang').value;
+
+  ss(K_PROF, prof);
+
+  // Update tampilan display saja, TIDAK reset form
+  renderProfileDisplay();
+  // Update greeting di beranda juga
+  document.getElementById('greetName').textContent = prof.nama || 'Karyawan';
+
+  showToast('Profil berhasil disimpan ✓', 'success');
+}
+function handleAvatar(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{ prof.avatarUrl=ev.target.result; ss(K_PROF,prof); renderProfileDisplay(); showToast('Foto diperbarui ✓','success'); };
+  r.readAsDataURL(f);
+}
+
+/* ═══════════════════════════════════════════════
+   SETTINGS
+═══════════════════════════════════════════════ */
+function loadSettings() {
+  document.getElementById('sAppName').value=cfg.appName||'AbsenKu';
+  document.getElementById('sEmoji').value=cfg.emoji||'🗓️';
+  document.getElementById('emojiPreview').textContent=cfg.emoji||'🗓️';
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('active',s.dataset.c===cfg.accent));
+  // storage
+  let bytes=0; [K_ATT,K_PROF,K_SET].forEach(k=>{const v=localStorage.getItem(k);if(v)bytes+=v.length*2;});
+  document.getElementById('storageInfo').textContent=(bytes/1024).toFixed(1)+' KB';
+}
+function applySettings() {
+  cfg.appName=document.getElementById('sAppName').value.trim()||'AbsenKu';
+  cfg.emoji  =document.getElementById('sEmoji').value.trim()||'🗓️';
+  ss(K_SET,cfg);
+  document.getElementById('brandName').textContent=cfg.appName;
+  document.getElementById('brandIcon').textContent=cfg.emoji;
+  document.getElementById('emojiPreview').textContent=cfg.emoji;
+  document.title=cfg.appName;
+  updateManifest();
+  showToast('Pengaturan diterapkan ✓','success');
+}
+function handleIconFile(e) {
+  const f = e.target.files[0]; if(!f) return;
+  const allowed = ['image/png','image/jpeg','image/jpg','image/webp','image/gif'];
+  if(!allowed.includes(f.type)) {
+    showToast('Format tidak didukung. Gunakan PNG, JPG, atau WebP','error');
+    return;
+  }
+  if(f.size > 2 * 1024 * 1024) {
+    showToast('Ukuran file max 2MB','error');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const srcDataUrl = ev.target.result;
+    // Konversi ke PNG 512×512 terlebih dahulu (standar PWA icon)
+    toPngDataUrl(srcDataUrl, 512, pngDataUrl => {
+      cfg.iconUrl = pngDataUrl;
+      ss(K_SET, cfg);
+      updateManifest(); // update manifest dengan icon PNG baru
+
+      // Update brandIcon di header
+      const bi = document.getElementById('brandIcon');
+      bi.innerHTML = '';
+      bi.style.cssText = 'background:none;padding:0;overflow:hidden;width:36px;height:36px;border-radius:10px';
+      const img = document.createElement('img');
+      img.src = pngDataUrl;
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:10px';
+      bi.appendChild(img);
+
+      showToast('Ikon diperbarui ✓ (dikonversi ke PNG)','success');
+    });
+  };
+  reader.readAsDataURL(f);
+}
+
+/* ═══════════════════════════════════════════════
+   ABSEN
+═══════════════════════════════════════════════ */
+
+// Auto-checkout: jika ada entry kemarin yang belum checkout, otomatis checkout dengan jam pulang profil
+function autoCheckoutPastEntries() {
+  const todayStr = fd(new Date());
+  let changed = false;
+  att.forEach(e => {
+    if(e.checkIn && !e.checkOut && e.date !== todayStr) {
+      // Entry hari lalu yang belum checkout → set checkout dengan jam pulang profil
+      e.checkOut = prof.jamPulang || '17:00';
+      e.autoCheckout = true; // tandai bahwa ini auto
+      changed = true;
+    }
+  });
+  if(changed) ss(K_ATT, att);
+}
+autoCheckoutPastEntries();
+
+document.getElementById('btnIn').onclick=()=>{
+  if(todayEntry()){showToast('Sudah absen masuk hari ini','info');return;}
+  const now=new Date();
+  att.push({day:DAYS[now.getDay()],date:fd(now),checkIn:ft(now),checkOut:null});
+  ss(K_ATT,att); renderHome();
+  showToast(`✓ Absen masuk pukul ${ft(now)}`,'success');
+};
+document.getElementById('btnOut').onclick=()=>{
+  const e=todayEntry();
+  if(!e||e.checkOut){showToast('Belum absen masuk atau sudah pulang','info');return;}
+  const now=new Date(); e.checkOut=ft(now);
+  ss(K_ATT,att); renderHome();
+  showToast(`✓ Absen pulang pukul ${ft(now)}`,'success');
+};
+
+/* ═══════════════════════════════════════════════
+   IZIN ALPHA MANUAL
+═══════════════════════════════════════════════ */
+function openIzinAlphaModal() {
+  // Set default tanggal ke hari ini
+  const now = new Date();
+  document.getElementById('izinDate').value = now.toISOString().split('T')[0];
+  openModal('izinAlphaModal');
+}
+
+function simpanIzinAlpha() {
+  const dateInput = document.getElementById('izinDate').value;
+  const jenis     = document.getElementById('izinJenis').value;
+  const ket2      = document.getElementById('izinKet').value.trim();
+  if(!dateInput) { showToast('Pilih tanggal terlebih dahulu','error'); return; }
+
+  const d = new Date(dateInput);
+  const dateStr = fd(d);
+  const dayStr  = DAYS[d.getDay()];
+
+  // Cek apakah sudah ada entry di tanggal itu
+  const existing = att.find(e=>e.date===dateStr);
+  if(existing) {
+    // Update keterangan izin
+    existing.izin    = jenis;
+    existing.izinKet = ket2;
+    existing.checkIn  = null;
+    existing.checkOut = null;
+  } else {
+    att.push({ day: dayStr, date: dateStr, checkIn: null, checkOut: null, izin: jenis, izinKet: ket2 });
+    // Sort by date ascending
+    att.sort((a,b)=>{
+      const pa=a.date.split('/'), pb=b.date.split('/');
+      return new Date(+pa[2],+pa[1]-1,+pa[0]) - new Date(+pb[2],+pb[1]-1,+pb[0]);
+    });
+  }
+  ss(K_ATT, att);
+  closeModal('izinAlphaModal');
+  renderHome(); renderRekap();
+  showToast(`✓ ${jenis} tanggal ${dateStr} berhasil dicatat`,'success');
+}
+
+/* ═══════════════════════════════════════════════
+   LEMBUR MANUAL
+═══════════════════════════════════════════════ */
+function openLemburModal() {
+  const now = new Date();
+  document.getElementById('lemburDate').value = now.toISOString().split('T')[0];
+  document.getElementById('lemburPreview').style.display='none';
+  openModal('lemburModal');
+}
+
+// Preview lembur saat input — gunakan oninput di modal langsung
+function updateLemburPreview() {
+  const jam  = +document.getElementById('lemburJam').value||0;
+  const rate = +document.getElementById('lemburNominalPerJam').value||0;
+  const total = jam * rate;
+  const prev = document.getElementById('lemburPreview');
+  if(jam>0 && rate>0) {
+    document.getElementById('lemburTotalPreview').textContent = `${jam} jam × ${fmtRp(rate)} = ${fmtRp(total)}`;
+    prev.style.display='block';
+  } else {
+    prev.style.display='none';
+  }
+}
+
+function simpanLembur() {
+  const dateInput = document.getElementById('lemburDate').value;
+  const jam       = +document.getElementById('lemburJam').value||0;
+  const rate      = +document.getElementById('lemburNominalPerJam').value||0;
+  if(!dateInput)  { showToast('Pilih tanggal terlebih dahulu','error'); return; }
+  if(jam<=0)      { showToast('Masukkan lama lembur (jam)','error'); return; }
+  if(rate<=0)     { showToast('Masukkan nominal per jam','error'); return; }
+
+  const d = new Date(dateInput);
+  const dateStr = fd(d);
+  const total   = jam * rate;
+
+  // Simpan ke lemburData
+  if(!lemburData) lemburData={};
+  lemburData[dateStr] = { jam, nominalPerJam: rate, total };
+  ss(K_LEMBUR, lemburData);
+
+  closeModal('lemburModal');
+  renderRekap();
+  // Update slip gaji jika ada lembur
+  if(document.getElementById('page-gaji').classList.contains('active')) renderGaji();
+  showToast(`✓ Lembur ${jam}j ${fmtRp(total)} tanggal ${dateStr} dicatat`,'success');
+}
+
+/* ═══════════════════════════════════════════════
+   EXPORT EXCEL
+═══════════════════════════════════════════════ */
+function exportExcel() {
+  const data=getMonthData(vY,vM);
+  if(!data.length){showToast('Tidak ada data','error');return;}
+  const s=calcStats(data);
+  const totalLemburNominal = data.reduce((sum,e)=>{ const ld=lemburData[e.date]; return sum+(ld?ld.total:0); },0);
+  const ws=XLSX.utils.aoa_to_sheet([
+    [`REKAP ABSENSI — ${prof.nama||'Karyawan'}`],
+    [`Periode: ${MONTHS[vM]} ${vY} | Perusahaan: ${prof.perusahaan||'—'}`],[],
+    ['Hari','Tanggal','Jam Masuk','Jam Pulang','Durasi','Lembur (jam)','Nominal Lembur','Keterangan'],
+    ...[...data].reverse().map(e=>{
+      const ld=lemburData[e.date];
+      return [e.day,e.date,e.checkIn||'—',e.checkOut||'—',durStr(e.checkIn,e.checkOut),ld?(ld.jam+'j'):'—',ld?ld.total:0,ket(e)];
+    }),
+    [],['RINGKASAN'],
+    ['Total Hadir',s.hadir],['Terlambat',s.late],['Alpha',s.alpha],
+    ['Total Jam',(s.totalM/60).toFixed(1)+' jam'],['Skor Kinerja',s.skor+'/100'],
+    ['Total Lembur',fmtRp(totalLemburNominal)]
+  ]);
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Absensi');
+  XLSX.writeFile(wb,`Absensi_${MONTHS[vM]}_${vY}.xlsx`);
+  showToast('✓ Excel didownload','success');
+}
+function exportKinerjaExcel() {
+  const data=getMonthData(vY,vM); const s=calcStats(data);
+  const ws=XLSX.utils.aoa_to_sheet([
+    [`LAPORAN KINERJA — ${prof.nama||'Karyawan'}`],
+    [`${prof.jabatan||''} | ${prof.divisi||''} | ${MONTHS[vM]} ${vY}`],[],
+    ['RINGKASAN KINERJA'],
+    ['Hari Hadir',s.hadir],['Terlambat',s.late],['Alpha',s.alpha],
+    ['Total Jam Kerja',(s.totalM/60).toFixed(1)+' jam'],
+    ['Rata-rata Jam/Hari',s.avgH+' jam'],
+    ['% Tepat Waktu',s.tepat+'%'],['Skor Kinerja',s.skor+'/100'],[],
+    ['DETAIL HARIAN'],
+    ['Hari','Tanggal','Masuk','Pulang','Jam','Keterangan'],
+    ...data.map(e=>[e.day,e.date,e.checkIn||'—',e.checkOut||'—',(durMins(e.checkIn,e.checkOut)/60).toFixed(1),ket(e)])
+  ]);
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Kinerja');
+  XLSX.writeFile(wb,`Kinerja_${MONTHS[vM]}_${vY}.xlsx`);
+  showToast('✓ Laporan Kinerja Excel didownload','success');
+}
+
+/* ═══════════════════════════════════════════════
+   EXPORT PDF
+═══════════════════════════════════════════════ */
+function makePDFHeader(doc,title,sub) {
+  doc.setFillColor(9,14,26); doc.rect(0,0,210,38,'F');
+  doc.setTextColor(79,142,247); doc.setFontSize(16); doc.setFont('helvetica','bold');
+  doc.text(title,14,17);
+  doc.setTextColor(200,215,240); doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text(sub,14,27);
+  doc.setTextColor(120,140,170); doc.setFontSize(8);
+  doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`,14,34);
+}
+function exportPDF() {
+  const {jsPDF}=window.jspdf; const doc=new jsPDF();
+  const data=getMonthData(vY,vM);
+  if(!data.length){showToast('Tidak ada data','error');return;}
+  const s=calcStats(data);
+  const totalLemburNominal = data.reduce((sum,e)=>{ const ld=lemburData[e.date]; return sum+(ld?ld.total:0); },0);
+  const totalLemburJam = data.reduce((sum,e)=>{ const ld=lemburData[e.date]; return sum+(ld?ld.jam:0); },0);
+  makePDFHeader(doc,`REKAP ABSENSI`,`${prof.nama||'Karyawan'} · ${prof.jabatan||''} · ${MONTHS[vM]} ${vY}`);
+  doc.autoTable({startY:44,head:[['Metrik','Nilai']],
+    body:[['Total Hadir',s.hadir+' hari'],['Terlambat',s.late+' hari'],['Alpha',s.alpha+' hari'],
+          ['Total Jam',(s.totalM/60).toFixed(1)+' jam'],['Skor Kinerja',s.skor+'/100'],
+          ['Total Lembur',totalLemburJam+'j / '+fmtRp(totalLemburNominal)]],
+    styles:{fontSize:9},headStyles:{fillColor:[79,142,247],textColor:[9,14,26],fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,248,255]},margin:{left:14,right:14},tableWidth:80
+  });
+  doc.autoTable({startY:doc.lastAutoTable.finalY+10,
+    head:[['Hari','Tanggal','Masuk','Pulang','Durasi','Lembur','Keterangan']],
+    body:[...data].reverse().map(e=>{const ld=lemburData[e.date]; return [e.day,e.date,e.checkIn||'—',e.checkOut||'—',durStr(e.checkIn,e.checkOut),ld?(ld.jam+'j '+fmtRp(ld.total)):'—',ket(e)];}),
+    styles:{fontSize:8},headStyles:{fillColor:[79,142,247],textColor:[9,14,26],fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,248,255]},margin:{left:14,right:14}
+  });
+  doc.save(`Absensi_${MONTHS[vM]}_${vY}.pdf`);
+  showToast('✓ PDF didownload','success');
+}
+function exportKinerjaPDF() {
+  const {jsPDF}=window.jspdf; const doc=new jsPDF();
+  const data=getMonthData(vY,vM); const s=calcStats(data);
+  makePDFHeader(doc,'LAPORAN KINERJA',`${prof.nama||'Karyawan'} · ${prof.jabatan||''} · ${prof.divisi||''} · ${MONTHS[vM]} ${vY}`);
+  doc.autoTable({startY:44,head:[['Indikator Kinerja','Nilai']],
+    body:[['Hari Hadir',s.hadir+' hari'],['Hari Terlambat',s.late+' hari'],['Hari Alpha',s.alpha+' hari'],
+          ['Total Jam Kerja',(s.totalM/60).toFixed(1)+' jam'],['Rata-rata Jam/Hari',s.avgH+' jam'],
+          ['Persentase Tepat Waktu',s.tepat+'%'],['Skor Kinerja Keseluruhan',s.skor+'/100']],
+    styles:{fontSize:10},headStyles:{fillColor:[79,142,247],textColor:[9,14,26],fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,248,255]},margin:{left:14,right:14}
+  });
+  doc.autoTable({startY:doc.lastAutoTable.finalY+10,
+    head:[['Hari','Tanggal','Masuk','Pulang','Jam','Keterangan']],
+    body:data.map(e=>[e.day,e.date,e.checkIn||'—',e.checkOut||'—',(durMins(e.checkIn,e.checkOut)/60).toFixed(1)+'j',ket(e)]),
+    styles:{fontSize:8.5},headStyles:{fillColor:[79,142,247],textColor:[9,14,26],fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,248,255]},margin:{left:14,right:14}
+  });
+  doc.save(`Kinerja_${MONTHS[vM]}_${vY}.pdf`);
+  showToast('✓ Laporan Kinerja PDF didownload','success');
+}
+
+/* ═══════════════════════════════════════════════
+   SLIP GAJI
+═══════════════════════════════════════════════ */
+const fmtRp = v => 'Rp ' + Math.round(v||0).toLocaleString('id-ID');
+let salaryMode = gajiData.mode || 'tetap';
+
+function switchSalaryMode(mode) {
+  salaryMode = mode;
+  gajiData.mode = mode;
+  ss(K_GAJI, gajiData);
+  document.getElementById('modeBtnTetap').classList.toggle('active', mode==='tetap');
+  document.getElementById('modeBtnManual').classList.toggle('active', mode==='manual');
+  document.getElementById('panelTetap').classList.toggle('active', mode==='tetap');
+  document.getElementById('panelManual').classList.toggle('active', mode==='manual');
+  renderGaji();
+}
+
+function calcSlipTetap(data) {
+  const perHari = gajiData.perHari || 0;
+  const tunjangan = gajiData.tunjangan || 0;
+  const potongan  = gajiData.potongan  || 0;
+  let totalGajiHarian = 0;
+  const detail = [];
+  // Setiap hari yang ada checkIn otomatis dapat nominal tetap per hari
+  data.filter(e => e.checkIn).forEach(e => {
+    const lemburHari = lemburData[e.date] ? lemburData[e.date].total : 0;
+    totalGajiHarian += perHari;
+    detail.push({ date: e.date, day: e.day, nominal: perHari, lemburHari,
+      checkIn: e.checkIn, checkOut: e.checkOut });
+  });
+  const hariHadir = detail.length;
+  const gajiPokok = totalGajiHarian;
+  const totalLembur = data.reduce((sum,e)=>{ const ld=lemburData[e.date]; return sum+(ld?ld.total:0); },0);
+  const total = gajiPokok + tunjangan + totalLembur - potongan;
+  return { hariHadir, gajiPokok, tunjangan, potongan, totalLembur, total, detail, perHari };
+}
+
+function calcSlipManual(data) {
+  let totalGajiHarian = 0;
+  const detail = [];
+  data.filter(e => e.checkIn).forEach(e => {
+    const key = e.date; // DD/MM/YYYY — konsisten dengan renderDailyGajiList
+    const nominal = (gajiData.manualNominal||{})[key] || 0;
+    totalGajiHarian += nominal;
+    const lemburHari = lemburData[e.date] ? lemburData[e.date].total : 0;
+    detail.push({ date: e.date, day: e.day, nominal, lemburHari,
+      checkIn: e.checkIn, checkOut: e.checkOut });
+  });
+  const tunjangan = gajiData.tunjanganManual||0;
+  const potongan  = gajiData.potonganManual||0;
+  const totalLembur = data.reduce((sum,e)=>{ const ld=lemburData[e.date]; return sum+(ld?ld.total:0); },0);
+  const total     = totalGajiHarian + tunjangan + totalLembur - potongan;
+  return { detail, totalGajiHarian, tunjangan, potongan, totalLembur, total };
+}
+
+function slipPreviewHTML(mode, data) {
+  const periode = MONTHS[vM]+' '+vY;
+  const nama    = prof.nama||'Karyawan';
+  const jabatan = prof.jabatan||'—';
+  const nip     = prof.nip||'—';
+  const perus   = prof.perusahaan||'Perusahaan';
+  if(mode==='tetap') {
+    const c = calcSlipTetap(data);
+    const todayStr = fd(new Date());
+    const detailRows = c.detail.map(d => {
+      const isToday = d.date === todayStr;
+      let rows = `<div class="gaji-row" style="border-bottom:1px solid var(--border)">
+        <span class="gaji-row-lbl" style="flex:1">
+          <span style="font-weight:700;color:var(--text-1)">${d.day}, ${d.date}</span>
+          ${isToday?'<span style="font-size:.6rem;background:var(--blue);color:#fff;padding:1px 6px;border-radius:10px;margin-left:6px">Hari Ini</span>':''}
+          <span style="font-size:.7rem;color:var(--text-3);margin-left:6px">${d.checkIn||'—'} – ${d.checkOut||'—'}</span>
+        </span>
+        <span class="gaji-row-val">${fmtRp(d.nominal)}</span>
+      </div>`;
+      if(d.lemburHari > 0) {
+        rows += `<div class="gaji-row" style="padding-left:16px;background:var(--purple-dim);border-radius:4px;margin:2px 0">
+          <span class="gaji-row-lbl" style="color:var(--purple);font-size:.78rem">↳ Lembur ${d.date}</span>
+          <span class="gaji-row-val" style="color:var(--purple);font-size:.82rem">${fmtRp(d.lemburHari)}</span>
+        </div>`;
+      }
+      return rows;
+    }).join('');
+    return `<div class="card">
+      <div class="slip-preview-header">
+        <div class="slip-company">${perus}</div>
+        <div class="slip-period">Slip Gaji — ${periode}</div>
+      </div>
+      <div class="gaji-row"><span class="gaji-row-lbl">Nama</span><span class="gaji-row-val">${nama}</span></div>
+      <div class="gaji-row"><span class="gaji-row-lbl">Jabatan</span><span class="gaji-row-val">${jabatan}</span></div>
+      <div class="gaji-row"><span class="gaji-row-lbl">NIP</span><span class="gaji-row-val">${nip}</span></div>
+      <hr class="slip-divider"/>
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px">Detail Harian — ${fmtRp(c.perHari)}/hari (otomatis)</div>
+      ${detailRows || '<div class="gaji-row"><span class="gaji-row-lbl" style="color:var(--text-3)">Belum ada absensi bulan ini</span></div>'}
+      <hr class="slip-divider"/>
+      <div class="gaji-row"><span class="gaji-row-lbl">Subtotal (${c.hariHadir} hari × ${fmtRp(c.perHari)})</span><span class="gaji-row-val">${fmtRp(c.gajiPokok)}</span></div>
+      <div class="gaji-row"><span class="gaji-row-lbl" style="color:var(--green)">+ Tunjangan</span><span class="gaji-row-val" style="color:var(--green)">${fmtRp(c.tunjangan)}</span></div>
+      ${c.totalLembur>0?`<div class="gaji-row"><span class="gaji-row-lbl" style="color:var(--purple)">+ Total Lembur</span><span class="gaji-row-val" style="color:var(--purple)">${fmtRp(c.totalLembur)}</span></div>`:''}
+      <div class="gaji-row"><span class="gaji-row-lbl" style="color:var(--red)">- Potongan</span><span class="gaji-row-val" style="color:var(--red)">${fmtRp(c.potongan)}</span></div>
+      <div class="slip-total-row"><span class="slip-total-lbl">💵 Total Diterima</span><span class="slip-total-val">${fmtRp(c.total)}</span></div>
+    </div>`;
+  } else {
+    const c = calcSlipManual(data);
+    // Buat detail row per hari: tampilkan nominal + lembur per hari jika ada
+    const detailRows = c.detail.map(d=>{
+      let rows = `<div class="gaji-row" style="border-bottom:1px solid var(--border)">
+        <span class="gaji-row-lbl" style="flex:1">
+          <span style="font-weight:700;color:var(--text-1)">${d.day}, ${d.date}</span>
+          <span style="font-size:.7rem;color:var(--text-3);margin-left:8px">${d.checkIn||'—'} – ${d.checkOut||'—'}</span>
+        </span>
+        <span class="gaji-row-val">${fmtRp(d.nominal)}</span>
+      </div>`;
+      if(d.lemburHari>0) {
+        rows += `<div class="gaji-row" style="padding-left:16px;background:var(--purple-dim);border-radius:4px;margin:2px 0">
+          <span class="gaji-row-lbl" style="color:var(--purple);font-size:.78rem">↳ Lembur ${d.date}</span>
+          <span class="gaji-row-val" style="color:var(--purple);font-size:.82rem">${fmtRp(d.lemburHari)}</span>
+        </div>`;
+      }
+      return rows;
+    }).join('');
+    return `<div class="card">
+      <div class="slip-preview-header">
+        <div class="slip-company">${perus}</div>
+        <div class="slip-period">Slip Gaji — ${periode}</div>
+      </div>
+      <div class="gaji-row"><span class="gaji-row-lbl">Nama</span><span class="gaji-row-val">${nama}</span></div>
+      <div class="gaji-row"><span class="gaji-row-lbl">Jabatan</span><span class="gaji-row-val">${jabatan}</span></div>
+      <div class="gaji-row"><span class="gaji-row-lbl">NIP</span><span class="gaji-row-val">${nip}</span></div>
+      <hr class="slip-divider"/>
+      <div style="font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px">Detail Harian</div>
+      ${detailRows||'<div class="gaji-row"><span class="gaji-row-lbl" style="color:var(--text-3)">Belum ada data harian</span></div>'}
+      <hr class="slip-divider"/>
+      <div class="gaji-row"><span class="gaji-row-lbl">Subtotal Gaji Harian</span><span class="gaji-row-val">${fmtRp(c.totalGajiHarian)}</span></div>
+      <div class="gaji-row"><span class="gaji-row-lbl" style="color:var(--green)">+ Tunjangan</span><span class="gaji-row-val" style="color:var(--green)">${fmtRp(c.tunjangan)}</span></div>
+      ${c.totalLembur>0?`<div class="gaji-row"><span class="gaji-row-lbl" style="color:var(--purple)">+ Total Lembur</span><span class="gaji-row-val" style="color:var(--purple)">${fmtRp(c.totalLembur)}</span></div>`:''}
+      <div class="gaji-row"><span class="gaji-row-lbl" style="color:var(--red)">- Potongan</span><span class="gaji-row-val" style="color:var(--red)">${fmtRp(c.potongan)}</span></div>
+      <div class="slip-total-row"><span class="slip-total-lbl">💵 Total Diterima</span><span class="slip-total-val">${fmtRp(c.total)}</span></div>
+    </div>`;
+  }
+}
+
+function renderDailyGajiList(data) {
+  const hadir = data.filter(e=>e.checkIn);
+  const el = document.getElementById('dailyGajiList');
+  if(!hadir.length) {
+    el.innerHTML = `<div class="card"><p style="text-align:center;color:var(--text-3);padding:12px 0">Tidak ada absensi di bulan ini</p></div>`;
+    return;
+  }
+  const mn = gajiData.manualNominal||{};
+  const todayStr = fd(new Date());
+  const belumDiisi = hadir.filter(e => !(mn[e.date] > 0)).length;
+
+  const headerInfo = belumDiisi > 0
+    ? `<div style="padding:10px 12px;background:var(--amber-dim);border-radius:var(--r-sm);margin-bottom:10px;display:flex;align-items:center;gap:8px">
+        <svg width="14" height="14" fill="none" stroke="var(--amber)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span style="font-size:.76rem;color:var(--amber);font-weight:600">${belumDiisi} hari belum diisi — ketik nominal, tersimpan otomatis</span>
+      </div>`
+    : `<div style="padding:10px 12px;background:var(--green-dim);border-radius:var(--r-sm);margin-bottom:10px;display:flex;align-items:center;gap:8px">
+        <svg width="14" height="14" fill="none" stroke="var(--green)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        <span style="font-size:.76rem;color:var(--green);font-weight:600">Semua nominal bulan ini sudah terisi ✓</span>
+      </div>`;
+
+  el.innerHTML = `<div class="card">${headerInfo}` + hadir.map(e=>{
+    const key = e.date;
+    const saved = mn[key] || '';
+    const hasSaved = saved > 0;
+    const isToday = e.date === todayStr;
+    const k = ket(e);
+    const pc = k==='Tepat Waktu'?'pill-green':k==='Terlambat'?'pill-amber':'pill-gray';
+    const lemburHari = lemburData[e.date];
+
+    const rowBg = isToday
+      ? 'border-color:var(--blue);background:rgba(79,142,247,.06)'
+      : hasSaved
+        ? 'border-color:rgba(62,207,142,.35)'
+        : '';
+
+    return `<div class="daily-gaji-input" style="${rowBg}">
+      <div style="flex:1;min-width:0">
+        <div class="dgi-day" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+          <span>${e.day}, ${e.date}</span>
+          ${isToday?`<span style="font-size:.62rem;background:var(--blue);color:#fff;padding:1px 7px;border-radius:10px;font-weight:700">Hari Ini</span>`:''}
+          ${hasSaved&&!isToday?`<span style="font-size:.65rem;color:var(--green);font-weight:600">✓ ${fmtRp(saved)}</span>`:''}
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:2px;flex-wrap:wrap">
+          <span style="font-size:.71rem;color:var(--text-3)">${e.checkIn||'—'} – ${e.checkOut||(isToday?'(belum pulang)':'—')}</span>
+          <span class="pill ${pc}" style="font-size:.62rem">${k}</span>
+          ${lemburHari?`<span class="lembur-badge" style="font-size:.62rem">⏰ ${lemburHari.jam}j</span>`:''}
+        </div>
+      </div>
+      <input type="number" min="0" placeholder="0" id="manual_${key.replace(/\//g,'_')}" value="${saved}"
+        oninput="saveNominalHarian('${key}',+this.value||0)"
+        style="width:110px;${hasSaved?'border-color:rgba(62,207,142,.5);color:var(--green)':''}"/>
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+function renderGaji() {
+  const lbl = MONTHS[vM]+' '+vY;
+  ['monthLabelGaji','rekapPeriodeTetap','rekapPeriodeManual'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.textContent=lbl;
+  });
+  if(gajiData.perHari)          document.getElementById('gajiPerHari').value = gajiData.perHari;
+  if(gajiData.tunjangan)        document.getElementById('tunjanganTetap').value = gajiData.tunjangan;
+  if(gajiData.potongan)         document.getElementById('potonganTetap').value = gajiData.potongan;
+  if(gajiData.tunjanganManual)  document.getElementById('tunjanganManual').value = gajiData.tunjanganManual;
+  if(gajiData.potonganManual)   document.getElementById('potonganManual').value = gajiData.potonganManual;
+  document.getElementById('modeBtnTetap').classList.toggle('active', salaryMode==='tetap');
+  document.getElementById('modeBtnManual').classList.toggle('active', salaryMode==='manual');
+  document.getElementById('panelTetap').classList.toggle('active', salaryMode==='tetap');
+  document.getElementById('panelManual').classList.toggle('active', salaryMode==='manual');
+  const data = getMonthData(vY, vM);
+  if(salaryMode==='tetap') {
+    document.getElementById('slipPreviewTetap').innerHTML = slipPreviewHTML('tetap', data);
+  } else {
+    renderDailyGajiList(data);
+    document.getElementById('slipPreviewManual').innerHTML = slipPreviewHTML('manual', data);
+  }
+}
+
+function simpanGajiTetap() {
+  gajiData.perHari   = +document.getElementById('gajiPerHari').value||0;
+  gajiData.tunjangan = +document.getElementById('tunjanganTetap').value||0;
+  gajiData.potongan  = +document.getElementById('potonganTetap').value||0;
+  gajiData.mode = 'tetap';
+  salaryMode = 'tetap'; // sync local var
+  ss(K_GAJI, gajiData);
+  renderGaji();
+  showToast('✓ Pengaturan gaji disimpan','success');
+}
+
+function simpanGajiManual() {
+  gajiData.tunjanganManual = +document.getElementById('tunjanganManual').value||0;
+  gajiData.potonganManual  = +document.getElementById('potonganManual').value||0;
+  gajiData.mode = 'manual';
+  salaryMode = 'manual'; // sync local var
+  ss(K_GAJI, gajiData);
+  const data = getMonthData(vY, vM);
+  document.getElementById('slipPreviewManual').innerHTML = slipPreviewHTML('manual', data);
+  showToast('✓ Tunjangan & potongan disimpan','success');
+}
+
+// Simpan nominal harian langsung ke localStorage saat user ketik
+function saveNominalHarian(dateKey, val) {
+  if(!gajiData.manualNominal) gajiData.manualNominal = {};
+  if(val > 0) {
+    gajiData.manualNominal[dateKey] = val;
+  } else {
+    delete gajiData.manualNominal[dateKey];
+  }
+  ss(K_GAJI, gajiData); // langsung simpan ke localStorage
+  // Update preview rekap slip real-time
+  const data = getMonthData(vY, vM);
+  document.getElementById('slipPreviewManual').innerHTML = slipPreviewHTML('manual', data);
+  // Re-render list setelah 800ms (debounce, jangan tiap karakter)
+  clearTimeout(saveNominalHarian._t);
+  saveNominalHarian._t = setTimeout(() => renderDailyGajiList(data), 800);
+}
+
+function exportSlipGajiPDF(mode) {
+  const {jsPDF}=window.jspdf; const doc=new jsPDF();
+  const data=getMonthData(vY,vM);
+  const periode=MONTHS[vM]+' '+vY;
+  const nama=prof.nama||'Karyawan', jabatan=prof.jabatan||'—', nip=prof.nip||'—';
+  const perus=prof.perusahaan||'Perusahaan', divisi=prof.divisi||'—';
+
+  // Header gradient strip
+  doc.setFillColor(79,142,247); doc.rect(0,0,210,48,'F');
+  doc.setFillColor(62,207,142); doc.circle(200,-5,42,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(22); doc.setFont('helvetica','bold'); doc.text('SLIP GAJI',14,20);
+  doc.setFontSize(11); doc.setFont('helvetica','normal');
+  doc.text(perus,14,30);
+  doc.text('Periode: '+periode,14,39);
+  doc.setFontSize(8); doc.text('Dicetak: '+new Date().toLocaleString('id-ID'),14,46);
+
+  let y=56;
+  doc.setTextColor(30,40,80); doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('DATA KARYAWAN',14,y); y+=2;
+  doc.autoTable({startY:y,
+    body:[['Nama',nama],['Jabatan',jabatan],['Divisi',divisi],['NIP / ID',nip]],
+    styles:{fontSize:10},
+    columnStyles:{0:{fontStyle:'bold',fillColor:[240,244,255],cellWidth:50},1:{cellWidth:132}},
+    margin:{left:14,right:14}
+  });
+  y=doc.lastAutoTable.finalY+8;
+
+  doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(30,40,80);
+  doc.text('RINCIAN PENGHASILAN',14,y); y+=2;
+
+  let bodyRows=[]; let total=0;
+  if(mode==='tetap'){
+    const c=calcSlipTetap(data);
+    // Detail per hari otomatis
+    c.detail.forEach(d=>{
+      bodyRows.push([d.day+', '+d.date, (d.checkIn||'—')+(d.checkOut?' – '+d.checkOut:''), fmtRp(d.nominal)]);
+      if(d.lemburHari>0) bodyRows.push(['  ↳ Lembur','',fmtRp(d.lemburHari)]);
+    });
+    bodyRows.push(['','','']);
+    bodyRows.push(['Subtotal ('+c.hariHadir+' hari × '+fmtRp(c.perHari)+')','',fmtRp(c.gajiPokok)]);
+    bodyRows.push(['Tunjangan','',fmtRp(c.tunjangan)]);
+    if(c.totalLembur>0) bodyRows.push(['Total Lembur','',fmtRp(c.totalLembur)]);
+    bodyRows.push(['Potongan','','- '+fmtRp(c.potongan)]);
+    total=c.total;
+  } else {
+    const c=calcSlipManual(data);
+    // Tampilkan setiap hari dengan nominal dan lembur per hari jika ada
+    c.detail.forEach(d=>{
+      bodyRows.push([d.day+', '+d.date, (d.checkIn||'—')+(d.checkOut?' – '+d.checkOut:''), fmtRp(d.nominal)]);
+      if(d.lemburHari>0) bodyRows.push(['  ↳ Lembur','',fmtRp(d.lemburHari)]);
+    });
+    bodyRows.push(['','','']);
+    bodyRows.push(['Subtotal Gaji Harian','',fmtRp(c.totalGajiHarian)]);
+    bodyRows.push(['Tunjangan','',fmtRp(c.tunjangan)]);
+    if(c.totalLembur>0) bodyRows.push(['Total Lembur','',fmtRp(c.totalLembur)]);
+    bodyRows.push(['Potongan','','- '+fmtRp(c.potongan)]);
+    total=c.total;
+  }
+
+  doc.autoTable({startY:y,
+    head:[['Komponen','Keterangan','Jumlah']],
+    body:bodyRows,
+    styles:{fontSize:10},
+    headStyles:{fillColor:[79,142,247],textColor:[255,255,255],fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,248,255]},
+    columnStyles:{0:{cellWidth:90},1:{cellWidth:42},2:{halign:'right',cellWidth:50}},
+    margin:{left:14,right:14}
+  });
+
+  y=doc.lastAutoTable.finalY+5;
+  doc.setFillColor(62,207,142); doc.roundedRect(14,y,182,18,4,4,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(13); doc.setFont('helvetica','bold');
+  doc.text('TOTAL DITERIMA',20,y+12);
+  doc.text(fmtRp(total),196,y+12,{align:'right'});
+
+  y+=26;
+  doc.setDrawColor(200,210,230); doc.line(14,y,196,y);
+  y+=8;
+  doc.setTextColor(160,175,200); doc.setFontSize(8); doc.setFont('helvetica','italic');
+  doc.text('Dokumen ini digenerate otomatis oleh AbsenKu · Bukan pengganti slip resmi perusahaan',105,y,{align:'center'});
+
+  doc.save('SlipGaji_'+(prof.nama||'Karyawan')+'_'+MONTHS[vM]+'_'+vY+'.pdf');
+  showToast('✓ Slip Gaji PDF didownload','success');
+}
+
+function exportSlipGajiExcel(mode) {
+  const data=getMonthData(vY,vM);
+  const periode=MONTHS[vM]+' '+vY;
+  const nama=prof.nama||'Karyawan', jabatan=prof.jabatan||'—', nip=prof.nip||'—';
+  const perus=prof.perusahaan||'Perusahaan';
+  let rows=[
+    ['SLIP GAJI — '+perus],['Periode: '+periode],
+    ['Nama: '+nama+' | Jabatan: '+jabatan+' | NIP: '+nip],[],
+    ['Komponen','Keterangan','Jumlah (Rp)']
+  ];
+  let total=0;
+  if(mode==='tetap'){
+    const c=calcSlipTetap(data);
+    rows.push(['--- DETAIL HARIAN (Otomatis '+fmtRp(c.perHari)+'/hari) ---','','']);
+    c.detail.forEach(d=>{
+      rows.push([d.day+', '+d.date,(d.checkIn||'—')+(d.checkOut?' – '+d.checkOut:''),d.nominal]);
+      if(d.lemburHari>0) rows.push(['  ↳ Lembur','',d.lemburHari]);
+    });
+    rows.push(['','','']);
+    rows.push(['Subtotal ('+c.hariHadir+' hari × '+c.perHari+')','' ,c.gajiPokok]);
+    rows.push(['Tunjangan','',c.tunjangan]);
+    if(c.totalLembur>0) rows.push(['Total Lembur','',c.totalLembur]);
+    rows.push(['Potongan','',-c.potongan]);
+    total=c.total;
+  } else {
+    const c=calcSlipManual(data);
+    rows.push(['--- DETAIL HARIAN ---','','']);
+    c.detail.forEach(d=>{
+      rows.push([d.day+', '+d.date, (d.checkIn||'—')+(d.checkOut?' – '+d.checkOut:''), d.nominal]);
+      if(d.lemburHari>0) rows.push(['  ↳ Lembur','',d.lemburHari]);
+    });
+    rows.push(['','','']);
+    rows.push(['Subtotal Gaji Harian','',c.totalGajiHarian]);
+    rows.push(['Tunjangan','',c.tunjangan]);
+    if(c.totalLembur>0) rows.push(['Total Lembur','',c.totalLembur]);
+    rows.push(['Potongan','',-c.potongan]);
+    total=c.total;
+  }
+  rows.push([]); rows.push(['TOTAL DITERIMA','',total]);
+  rows.push([]); rows.push(['Dicetak','',new Date().toLocaleString('id-ID')]);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Slip Gaji');
+  XLSX.writeFile(wb,'SlipGaji_'+(prof.nama||'Karyawan')+'_'+MONTHS[vM]+'_'+vY+'.xlsx');
+  showToast('✓ Excel Slip Gaji didownload','success');
+}
+
+/* ═══════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════ */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.getElementById('resetModal').addEventListener('click',function(e){if(e.target===this)closeModal('resetModal');});
+function resetAllData() {
+  att = []; ss(K_ATT, att);
+  lemburData = {}; ss(K_LEMBUR, lemburData);
+  gajiData.manualNominal = {}; ss(K_GAJI, gajiData);
+  closeModal('resetModal');
+  renderHome(); renderRekap();
+  renderProfileDisplay();
+  if(document.getElementById('page-gaji').classList.contains('active')) renderGaji();
+  showToast('Semua data absensi dihapus','info');
+}
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════ */
+function nav(btn) {
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const p=btn.dataset.page;
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  if(p==='home')     renderHome();
+  if(p==='rekap')    renderRekap();
+  if(p==='kinerja')  renderKinerja();
+  if(p==='profil')   renderProfile();
+  if(p==='gaji')     renderGaji();
+  if(p==='settings') loadSettings();
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+function showToast(msg,type='success') {
+  const s=document.getElementById('toastStack');
+  const t=document.createElement('div');
+  t.className=`toast toast-${type}`;
+  const ic={success:'✓',error:'✕',info:'ℹ'};
+  t.innerHTML=`<span>${ic[type]||'ℹ'}</span><span>${msg}</span>`;
+  s.appendChild(t);
+  setTimeout(()=>t.remove(),3200);
+}
+
+/* ═══════════════════════════════════════════════
+   PWA INSTALL
+═══════════════════════════════════════════════ */
+let deferredPWA = null;
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); // wajib: cegah browser prompt otomatis
+  deferredPWA = e;    // simpan event, JANGAN langsung .prompt()
+  // Tampilkan tombol/banner install
+  document.getElementById('installBar').classList.add('show');
+  document.getElementById('installSettingRow').style.display = 'block';
+  console.log('[PWA] Install prompt ready, menunggu user klik');
+});
+
+async function doInstall() {
+  if (!deferredPWA) {
+    showToast('Buka di Chrome mobile/desktop & pastikan app belum terinstall','info');
+    return;
+  }
+  try {
+    await deferredPWA.prompt();
+    const { outcome } = await deferredPWA.userChoice;
+    if (outcome === 'accepted') {
+      showToast('AbsenKu berhasil diinstall 🎉','success');
+    } else {
+      showToast('Install dibatalkan','info');
+    }
+  } catch(err) {
+    showToast('Gagal install: '+err.message,'error');
+  } finally {
+    deferredPWA = null;
+    document.getElementById('installBar').classList.remove('show');
+  }
+}
+
+document.getElementById('btnInstall').onclick = doInstall;
+document.getElementById('btnInstallSettings').onclick = doInstall;
+
+window.addEventListener('appinstalled', () => {
+  deferredPWA = null;
+  document.getElementById('installBar').classList.remove('show');
+  showToast('AbsenKu berhasil diinstall 🎉','success');
+});
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+setTheme(currentTheme);
+applyAccent();
+document.getElementById('brandName').textContent = cfg.appName || 'AbsenKu';
+
+// Restore ikon di header
+if(cfg.iconUrl) {
+  const bi = document.getElementById('brandIcon');
+  bi.innerHTML = '';
+  bi.style.cssText = 'background:none;padding:0;overflow:hidden;width:36px;height:36px;border-radius:10px';
+  const img = document.createElement('img');
+  img.src = cfg.iconUrl;
+  img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:10px';
+  bi.appendChild(img);
+} else {
+  document.getElementById('brandIcon').textContent = cfg.emoji || '🗓️';
+}
+document.title = cfg.appName || 'AbsenKu';
+
+// updateManifest setelah page load agar canvas & Image() siap
+window.addEventListener('load', () => {
+  updateManifest();
+});
+
+renderHome();
+renderRekap();
+renderProfileDisplay();
+</script>
+</body>
+</html>
